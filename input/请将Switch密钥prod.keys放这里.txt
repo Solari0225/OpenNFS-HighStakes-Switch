@@ -1,0 +1,4 @@
+请将从您自有 Nintendo Switch 导出的 prod.keys 复制到本目录：
+  input/prod.keys
+
+（本分离发行套件出于合规原因不包含任何 Switch 系统密钥，亦支持自动读取 ~/.switch/prod.keys）

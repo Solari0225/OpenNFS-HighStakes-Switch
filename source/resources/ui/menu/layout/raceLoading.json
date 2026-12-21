@@ -1,0 +1,65 @@
+{
+  "extends": "theme.json",
+  "elements": [
+    {
+      "id": "nfs4Bg",
+      "resource": "nfs4BgTitle",
+      "fit": "contain",
+      "sliceLeft": 0,
+      "sliceRight": 0
+    },
+    {
+      "id": "nfs4RaceBarFrame",
+      "visible": false
+    },
+    {
+      "type": "image",
+      "id": "trackBackdrop",
+      "resource": "nfs4BgTitle",
+      "position": { "x": 0, "y": 0 },
+      "right": 0,
+      "top": 0,
+      "fit": "contain",
+      "layer": 190
+    },
+    {
+      "type": "shape",
+      "id": "loadingShade",
+      "position": { "x": 0, "y": 0 },
+      "right": 0,
+      "height": 110,
+      "colour": "#041028CC",
+      "layer": 40
+    },
+    {
+      "type": "textfield",
+      "id": "title",
+      "style": "title",
+      "text": "loading",
+      "position": { "x": 112, "y": 445 }
+    },
+    {
+      "type": "textfield",
+      "id": "trackTitle",
+      "style": "eyebrow",
+      "scale": 1.15,
+      "text": "",
+      "position": { "x": 24, "y": 72 }
+    },
+    {
+      "type": "textfield",
+      "id": "carTitle",
+      "style": "label",
+      "text": "",
+      "position": { "x": 24, "y": 48 }
+    },
+    {
+      "type": "textfield",
+      "id": "status",
+      "style": "small",
+      "colour": "#FFE46B",
+      "text": "Loading original High Stakes track & physics...",
+      "position": { "x": 24, "y": 24 }
+    }
+  ]
+}

@@ -1,0 +1,192 @@
+{
+  "extends": "theme.json",
+  "elements": [
+    {
+      "id": "nfs4Bg",
+      "resource": "nfs4BgGeneral",
+      "sliceLeft": 10,
+      "sliceRight": 500
+    },
+    {
+      "type": "image",
+      "id": "panT",
+      "resource": "nfs4PanT",
+      "position": { "x": 267, "y": 376 },
+      "right": 7,
+      "height": 34,
+      "sliceLeft": 205,
+      "sliceRight": 18,
+      "layer": 55
+    },
+    {
+      "type": "image",
+      "id": "panL",
+      "resource": "nfs4PanL",
+      "position": { "x": 254, "y": 66 },
+      "width": 13,
+      "height": 325,
+      "layer": 55
+    },
+    {
+      "type": "image",
+      "id": "panB",
+      "resource": "nfs4PanB",
+      "position": { "x": 267, "y": 35 },
+      "right": 7,
+      "height": 12,
+      "sliceLeft": 16,
+      "sliceRight": 16,
+      "layer": 55
+    },
+    {
+      "type": "textfield",
+      "id": "title",
+      "style": "title",
+      "text": "race summary",
+      "position": { "x": 118, "y": 445 }
+    },
+    {
+      "type": "textfield",
+      "id": "resultSummary",
+      "style": "small",
+      "colour": "#FFE46B",
+      "text": "",
+      "position": { "x": 126, "y": 426 }
+    },
+    {
+      "type": "button",
+      "id": "raceAgain",
+      "style": "button",
+      "text": "Race Again",
+      "onClick": "onRaceAgain",
+      "position": { "x": 12, "y": 356 },
+      "tabOrder": 0
+    },
+    {
+      "type": "button",
+      "id": "btnCareer",
+      "style": "button",
+      "text": "Career Play",
+      "onClick": "onCareer",
+      "position": { "x": 5, "y": 320 },
+      "tabOrder": 1
+    },
+    {
+      "type": "button",
+      "id": "returnMenu",
+      "style": "button",
+      "text": "Main Menu",
+      "onClick": "onPlay",
+      "position": { "x": 2, "y": 284 },
+      "tabOrder": 2
+    },
+    {
+      "type": "textfield",
+      "id": "tableTitle",
+      "style": "eyebrow",
+      "text": "OFFICIAL STANDINGS",
+      "position": { "x": 278, "y": 384 }
+    },
+    { "type": "textfield", "id": "headingPosition", "style": "small", "colour": "#FFE46B", "text": "POS",   "position": { "x": 284, "y": 356 } },
+    { "type": "textfield", "id": "headingName",     "style": "small", "colour": "#FFE46B", "text": "RACER", "position": { "x": 334, "y": 356 } },
+    { "type": "textfield", "id": "headingLaps",     "style": "small", "colour": "#FFE46B", "text": "LAPS",  "position": { "x": 540, "y": 356 } },
+    { "type": "textfield", "id": "headingBest",     "style": "small", "colour": "#FFE46B", "text": "BEST",  "position": { "x": 616, "y": 356 } },
+    { "type": "textfield", "id": "headingTotal",    "style": "small", "colour": "#FFE46B", "text": "TOTAL", "position": { "x": 716, "y": 356 } },
+
+    { "type": "textfield", "id": "result0Position", "style": "small", "text": "", "position": { "x": 284, "y": 332 } },
+    { "type": "textfield", "id": "result0Name",     "style": "small", "text": "", "position": { "x": 334, "y": 332 } },
+    { "type": "textfield", "id": "result0Laps",     "style": "small", "text": "", "position": { "x": 540, "y": 332 } },
+    { "type": "textfield", "id": "result0Best",     "style": "small", "text": "", "position": { "x": 616, "y": 332 } },
+    { "type": "textfield", "id": "result0Total",    "style": "small", "text": "", "position": { "x": 716, "y": 332 } },
+
+    { "type": "textfield", "id": "result1Position", "style": "small", "text": "", "position": { "x": 284, "y": 308 } },
+    { "type": "textfield", "id": "result1Name",     "style": "small", "text": "", "position": { "x": 334, "y": 308 } },
+    { "type": "textfield", "id": "result1Laps",     "style": "small", "text": "", "position": { "x": 540, "y": 308 } },
+    { "type": "textfield", "id": "result1Best",     "style": "small", "text": "", "position": { "x": 616, "y": 308 } },
+    { "type": "textfield", "id": "result1Total",    "style": "small", "text": "", "position": { "x": 716, "y": 308 } },
+
+    { "type": "textfield", "id": "result2Position", "style": "small", "text": "", "position": { "x": 284, "y": 284 } },
+    { "type": "textfield", "id": "result2Name",     "style": "small", "text": "", "position": { "x": 334, "y": 284 } },
+    { "type": "textfield", "id": "result2Laps",     "style": "small", "text": "", "position": { "x": 540, "y": 284 } },
+    { "type": "textfield", "id": "result2Best",     "style": "small", "text": "", "position": { "x": 616, "y": 284 } },
+    { "type": "textfield", "id": "result2Total",    "style": "small", "text": "", "position": { "x": 716, "y": 284 } },
+
+    { "type": "textfield", "id": "result3Position", "style": "small", "text": "", "position": { "x": 284, "y": 260 } },
+    { "type": "textfield", "id": "result3Name",     "style": "small", "text": "", "position": { "x": 334, "y": 260 } },
+    { "type": "textfield", "id": "result3Laps",     "style": "small", "text": "", "position": { "x": 540, "y": 260 } },
+    { "type": "textfield", "id": "result3Best",     "style": "small", "text": "", "position": { "x": 616, "y": 260 } },
+    { "type": "textfield", "id": "result3Total",    "style": "small", "text": "", "position": { "x": 716, "y": 260 } },
+
+    { "type": "textfield", "id": "result4Position", "style": "small", "text": "", "position": { "x": 284, "y": 236 } },
+    { "type": "textfield", "id": "result4Name",     "style": "small", "text": "", "position": { "x": 334, "y": 236 } },
+    { "type": "textfield", "id": "result4Laps",     "style": "small", "text": "", "position": { "x": 540, "y": 236 } },
+    { "type": "textfield", "id": "result4Best",     "style": "small", "text": "", "position": { "x": 616, "y": 236 } },
+    { "type": "textfield", "id": "result4Total",    "style": "small", "text": "", "position": { "x": 716, "y": 236 } },
+
+    { "type": "textfield", "id": "result5Position", "style": "small", "text": "", "position": { "x": 284, "y": 212 } },
+    { "type": "textfield", "id": "result5Name",     "style": "small", "text": "", "position": { "x": 334, "y": 212 } },
+    { "type": "textfield", "id": "result5Laps",     "style": "small", "text": "", "position": { "x": 540, "y": 212 } },
+    { "type": "textfield", "id": "result5Best",     "style": "small", "text": "", "position": { "x": 616, "y": 212 } },
+    { "type": "textfield", "id": "result5Total",    "style": "small", "text": "", "position": { "x": 716, "y": 212 } },
+
+    { "type": "textfield", "id": "result6Position", "style": "small", "text": "", "position": { "x": 284, "y": 188 } },
+    { "type": "textfield", "id": "result6Name",     "style": "small", "text": "", "position": { "x": 334, "y": 188 } },
+    { "type": "textfield", "id": "result6Laps",     "style": "small", "text": "", "position": { "x": 540, "y": 188 } },
+    { "type": "textfield", "id": "result6Best",     "style": "small", "text": "", "position": { "x": 616, "y": 188 } },
+    { "type": "textfield", "id": "result6Total",    "style": "small", "text": "", "position": { "x": 716, "y": 188 } },
+
+    { "type": "textfield", "id": "result7Position", "style": "small", "text": "", "position": { "x": 284, "y": 164 } },
+    { "type": "textfield", "id": "result7Name",     "style": "small", "text": "", "position": { "x": 334, "y": 164 } },
+    { "type": "textfield", "id": "result7Laps",     "style": "small", "text": "", "position": { "x": 540, "y": 164 } },
+    { "type": "textfield", "id": "result7Best",     "style": "small", "text": "", "position": { "x": 616, "y": 164 } },
+    { "type": "textfield", "id": "result7Total",    "style": "small", "text": "", "position": { "x": 716, "y": 164 } },
+
+    {
+      "type": "textfield",
+      "id": "resultLaps",
+      "style": "small",
+      "colour": "#88E8B8",
+      "text": "",
+      "position": { "x": 284, "y": 120 }
+    },
+    {
+      "type": "button",
+      "id": "back",
+      "style": "backBtn",
+      "text": "Back...",
+      "onClick": "onBack",
+      "position": { "x": 16, "y": 9 },
+      "tabOrder": 3
+    },
+    {
+      "type": "button",
+      "id": "rbAgain",
+      "style": "rbMain",
+      "text": "RACE AGAIN",
+      "onClick": "onRaceAgain",
+      "anchor": { "x": 1, "y": 0 },
+      "position": { "x": -408, "y": 5 },
+      "tabOrder": 4
+    },
+    {
+      "type": "button",
+      "id": "rbCareer",
+      "style": "rbSub",
+      "text": "Career",
+      "onClick": "onCareer",
+      "anchor": { "x": 1, "y": 0 },
+      "position": { "x": -266, "y": 8 },
+      "tabOrder": 5
+    },
+    {
+      "type": "button",
+      "id": "rbPlay",
+      "style": "rbSubRight",
+      "text": "Main Menu",
+      "onClick": "onPlay",
+      "anchor": { "x": 1, "y": 0 },
+      "position": { "x": -149, "y": 9 },
+      "tabOrder": 6
+    }
+  ]
+}

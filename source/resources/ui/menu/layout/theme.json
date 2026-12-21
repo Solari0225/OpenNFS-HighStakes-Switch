@@ -1,0 +1,193 @@
+{
+  "canvas": {
+    "width": 640,
+    "height": 480,
+    "minWidth": 640,
+    "mode": "expand"
+  },
+  "styles": {
+    "title": {
+      "font": "MenuTitle",
+      "colour": "#66C2FF",
+      "layer": 12,
+      "scale": 1.0
+    },
+    "subtitle": {
+      "font": "Menu",
+      "colour": "#D8ECFF",
+      "layer": 12,
+      "scale": 1.0
+    },
+    "eyebrow": {
+      "font": "Menu",
+      "colour": "#FFE46B",
+      "layer": 12,
+      "scale": 0.92
+    },
+    "label": {
+      "font": "Menu",
+      "colour": "#C4DEFF",
+      "layer": 12,
+      "scale": 0.95
+    },
+    "small": {
+      "font": "ModernSmall",
+      "colour": "#94BFE8",
+      "layer": 12,
+      "scale": 1.0
+    },
+    "button": {
+      "resource": "nfs4Btn",
+      "hoverResource": "nfs4BtnHi",
+      "font": "Menu",
+      "colour": "#A8D8FF",
+      "hoverColour": "#FFF478",
+      "layer": 15,
+      "width": 164,
+      "height": 18,
+      "textScale": 0.90,
+      "textOffset": { "x": 16, "y": 5 }
+    },
+    "dropdown": {
+      "resource": "nfs4Drop",
+      "hoverResource": "nfs4DropHi",
+      "entryResource": "nfs4Btn",
+      "font": "Menu",
+      "colour": "#A8D8FF",
+      "hoverColour": "#FFF478",
+      "layer": 15,
+      "width": 170,
+      "height": 24,
+      "textScale": 0.90,
+      "textOffset": { "x": 16, "y": 11 },
+      "entryWidth": 196,
+      "entryHeight": 20,
+      "maxVisibleRows": 8,
+      "showArrow": false,
+      "popupColour": "#041436F2",
+      "popupHighlightColour": "#1A54BAFF",
+      "popupBorderColour": "#52AEFFDD"
+    },
+    "wideDrop": {
+      "resource": "nfs4WideDrop",
+      "hoverResource": "nfs4WideDropHi",
+      "entryResource": "nfs4Btn",
+      "font": "Menu",
+      "colour": "#A8D8FF",
+      "hoverColour": "#FFF478",
+      "layer": 15,
+      "width": 238,
+      "height": 18,
+      "textScale": 0.86,
+      "textOffset": { "x": 15, "y": 6 },
+      "entryWidth": 252,
+      "entryHeight": 19,
+      "maxVisibleRows": 8,
+      "showArrow": false,
+      "popupColour": "#041436F2",
+      "popupHighlightColour": "#1A54BAFF",
+      "popupBorderColour": "#52AEFFDD"
+    },
+    "backBtn": {
+      "resource": "nfs4Back",
+      "hoverResource": "nfs4BackHi",
+      "font": "Menu",
+      "colour": "#9ED0FF",
+      "hoverColour": "#FFF478",
+      "layer": 15,
+      "width": 119,
+      "height": 18,
+      "textScale": 0.88,
+      "textOffset": { "x": 20, "y": 5 }
+    },
+    "rbMain": {
+      "resource": "none",
+      "hoverResource": "nfs4RbMainHi",
+      "font": "Menu",
+      "colour": "#D2ECFF",
+      "hoverColour": "#FFF478",
+      "layer": 15,
+      "width": 154,
+      "height": 26,
+      "textScale": 1.00,
+      "textOffset": { "x": 0, "y": 0 }
+    },
+    "rbSub": {
+      "resource": "none",
+      "hoverResource": "nfs4RbSubHi",
+      "font": "Menu",
+      "colour": "#9CD0FF",
+      "hoverColour": "#FFF478",
+      "layer": 15,
+      "width": 118,
+      "height": 18,
+      "textScale": 0.88,
+      "textOffset": { "x": 0, "y": 0 }
+    },
+    "rbSubRight": {
+      "resource": "none",
+      "hoverResource": "nfs4BtnHi",
+      "font": "Menu",
+      "colour": "#9CD0FF",
+      "hoverColour": "#FFF478",
+      "layer": 15,
+      "width": 118,
+      "height": 16,
+      "textScale": 0.88,
+      "textOffset": { "x": 0, "y": 0 }
+    },
+    "primary": {
+      "resource": "none",
+      "hoverResource": "nfs4RbMainHi",
+      "font": "Menu",
+      "colour": "#D2ECFF",
+      "hoverColour": "#FFF478",
+      "layer": 15,
+      "width": 154,
+      "height": 26,
+      "textScale": 0.96,
+      "textOffset": { "x": 0, "y": 0 }
+    }
+  },
+  "elements": [
+    {
+      "type": "image",
+      "id": "nfs4Bg",
+      "resource": "nfs4BgMain",
+      "position": { "x": 0, "y": 0 },
+      "right": 0,
+      "top": 0,
+      "sliceLeft": 430,
+      "sliceRight": 30,
+      "layer": 200
+    },
+    {
+      "type": "image",
+      "id": "nfsLogoBg",
+      "resource": "nfs4Xsbk",
+      "position": { "x": 8, "y": 433 },
+      "width": 102,
+      "height": 33,
+      "layer": 22
+    },
+    {
+      "type": "image",
+      "id": "nfsLogoSpin",
+      "resource": "nfs4Xs00",
+      "position": { "x": 8, "y": 433 },
+      "width": 103,
+      "height": 34,
+      "layer": 18
+    },
+    {
+      "type": "image",
+      "id": "nfs4RaceBarFrame",
+      "resource": "nfs4RaceBar",
+      "anchor": { "x": 1, "y": 0 },
+      "position": { "x": -408, "y": 5 },
+      "width": 377,
+      "height": 26,
+      "layer": 28
+    }
+  ]
+}

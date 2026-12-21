@@ -1,0 +1,300 @@
+{
+  "extends": "theme.json",
+  "elements": [
+    {
+      "type": "image",
+      "id": "panT",
+      "resource": "nfs4PanT",
+      "position": { "x": 267, "y": 376 },
+      "right": 7,
+      "height": 34,
+      "sliceLeft": 205,
+      "sliceRight": 18,
+      "layer": 55
+    },
+    {
+      "type": "image",
+      "id": "panL",
+      "resource": "nfs4PanL",
+      "position": { "x": 254, "y": 66 },
+      "width": 13,
+      "height": 325,
+      "layer": 55
+    },
+    {
+      "type": "image",
+      "id": "panB",
+      "resource": "nfs4PanB",
+      "position": { "x": 267, "y": 35 },
+      "right": 7,
+      "height": 12,
+      "sliceLeft": 16,
+      "sliceRight": 16,
+      "layer": 55
+    },
+    {
+      "type": "image",
+      "id": "panS",
+      "resource": "nfs4PanS",
+      "position": { "x": 204, "y": 35 },
+      "width": 63,
+      "height": 31,
+      "layer": 55
+    },
+    {
+      "type": "image",
+      "id": "panSpinIcon",
+      "resource": "nfs4Spin",
+      "position": { "x": 207, "y": 36 },
+      "width": 29,
+      "height": 29,
+      "layer": 50
+    },
+    {
+      "type": "shape",
+      "id": "showroomViewport",
+      "position": { "x": 268, "y": 48 },
+      "right": 8,
+      "height": 328,
+      "layer": 100,
+      "visible": false
+    },
+    {
+      "type": "textfield",
+      "id": "title",
+      "style": "title",
+      "text": "one player",
+      "position": { "x": 118, "y": 445 }
+    },
+    {
+      "type": "textfield",
+      "id": "subtitle",
+      "style": "subtitle",
+      "text": "Main Menu  -  High Stakes",
+      "position": { "x": 126, "y": 428 }
+    },
+    {
+      "type": "dropdown",
+      "id": "raceMode",
+      "style": "dropdown",
+      "text": "Single Race",
+      "onClick": "onRaceMode",
+      "position": { "x": 16, "y": 388 },
+      "tabOrder": 0
+    },
+    {
+      "type": "button",
+      "id": "car",
+      "style": "button",
+      "text": "Player Car",
+      "onClick": "onVehicleSelect",
+      "position": { "x": 10, "y": 368 },
+      "tabOrder": 1
+    },
+    {
+      "type": "button",
+      "id": "track",
+      "style": "button",
+      "text": "Location",
+      "onClick": "onTrackSelect",
+      "position": { "x": 5, "y": 343 },
+      "tabOrder": 2
+    },
+    {
+      "type": "dropdown",
+      "id": "laps",
+      "style": "dropdown",
+      "text": "Laps: 2",
+      "onClick": "onLaps",
+      "position": { "x": 2, "y": 312 },
+      "tabOrder": 3
+    },
+    {
+      "type": "dropdown",
+      "id": "opponents",
+      "style": "dropdown",
+      "text": "Opponents: 3",
+      "onClick": "onOpponents",
+      "position": { "x": 1, "y": 286 },
+      "tabOrder": 4
+    },
+    {
+      "type": "dropdown",
+      "id": "opponentCars",
+      "style": "dropdown",
+      "text": "Rivals: Same class",
+      "onClick": "onOpponentCars",
+      "position": { "x": 1, "y": 260 },
+      "tabOrder": 5
+    },
+    {
+      "type": "dropdown",
+      "id": "transmission",
+      "style": "dropdown",
+      "text": "Trans: Auto",
+      "onClick": "onTransmission",
+      "position": { "x": 3, "y": 234 },
+      "tabOrder": 6
+    },
+    {
+      "type": "dropdown",
+      "id": "weather",
+      "style": "dropdown",
+      "text": "Weather: Off",
+      "onClick": "onWeather",
+      "position": { "x": 6, "y": 208 },
+      "tabOrder": 7
+    },
+    {
+      "type": "dropdown",
+      "id": "night",
+      "style": "dropdown",
+      "text": "Time: Day",
+      "onClick": "onNight",
+      "position": { "x": 10, "y": 182 },
+      "tabOrder": 8
+    },
+    {
+      "type": "dropdown",
+      "id": "traffic",
+      "style": "dropdown",
+      "text": "Traffic: On",
+      "onClick": "onTraffic",
+      "position": { "x": 15, "y": 156 },
+      "tabOrder": 9
+    },
+    {
+      "type": "button",
+      "id": "navCareer",
+      "style": "button",
+      "text": "Career Play",
+      "onClick": "onCareer",
+      "position": { "x": 21, "y": 136 },
+      "tabOrder": 10
+    },
+    {
+      "type": "button",
+      "id": "navShowcase",
+      "style": "button",
+      "text": "Showcase",
+      "onClick": "onShowcase",
+      "position": { "x": 28, "y": 110 },
+      "tabOrder": 11
+    },
+    {
+      "type": "button",
+      "id": "navGarage",
+      "style": "button",
+      "text": "Garage",
+      "onClick": "onCollection",
+      "position": { "x": 36, "y": 84 },
+      "tabOrder": 12
+    },
+    {
+      "type": "textfield",
+      "id": "carName",
+      "style": "eyebrow",
+      "text": "",
+      "position": { "x": 278, "y": 384 },
+      "layer": 12
+    },
+    {
+      "type": "image",
+      "id": "mainTrackThumb",
+      "resource": "nfs4BgCircuit",
+      "anchor": { "x": 1, "y": 0 },
+      "position": { "x": -146, "y": 306 },
+      "width": 128,
+      "height": 60,
+      "fit": "contain",
+      "layer": 40
+    },
+    {
+      "type": "textfield",
+      "id": "trackName",
+      "style": "small",
+      "colour": "#FFE46B",
+      "text": "",
+      "anchor": { "x": 1, "y": 0 },
+      "position": { "x": -148, "y": 288 },
+      "layer": 14
+    },
+    {
+      "type": "textfield",
+      "id": "modeHint",
+      "style": "small",
+      "colour": "#FFE46B",
+      "text": "",
+      "position": { "x": 276, "y": 68 },
+      "layer": 14
+    },
+    {
+      "type": "textfield",
+      "id": "physicsNotice",
+      "style": "small",
+      "colour": "#94C8FF",
+      "text": "",
+      "position": { "x": 276, "y": 52 },
+      "layer": 14
+    },
+    {
+      "type": "shape",
+      "id": "sirenRed",
+      "position": { "x": 10, "y": 40 },
+      "width": 140,
+      "height": 70,
+      "colour": "#FF193A00",
+      "layer": 30,
+      "fill": "glow"
+    },
+    {
+      "type": "shape",
+      "id": "sirenBlue",
+      "position": { "x": 80, "y": 40 },
+      "width": 140,
+      "height": 70,
+      "colour": "#2165FF00",
+      "layer": 30,
+      "fill": "glow"
+    },
+    {
+      "type": "button",
+      "id": "introBtn",
+      "style": "backBtn",
+      "text": "Intro Movie",
+      "onClick": "onShowcaseCinema",
+      "position": { "x": 16, "y": 9 },
+      "tabOrder": 13
+    },
+    {
+      "type": "button",
+      "id": "race",
+      "style": "rbMain",
+      "text": "RACE",
+      "onClick": "onStartRace",
+      "anchor": { "x": 1, "y": 0 },
+      "position": { "x": -408, "y": 5 },
+      "tabOrder": 14
+    },
+    {
+      "type": "button",
+      "id": "navSettings",
+      "style": "rbSub",
+      "text": "Options",
+      "onClick": "onSettings",
+      "anchor": { "x": 1, "y": 0 },
+      "position": { "x": -266, "y": 8 },
+      "tabOrder": 15
+    },
+    {
+      "type": "button",
+      "id": "quit",
+      "style": "rbSubRight",
+      "text": "Exit Game",
+      "onClick": "onQuit",
+      "anchor": { "x": 1, "y": 0 },
+      "position": { "x": -149, "y": 9 },
+      "tabOrder": 16
+    }
+  ]
+}

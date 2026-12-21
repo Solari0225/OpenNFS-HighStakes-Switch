@@ -1,0 +1,275 @@
+{
+  "extends": "theme.json",
+  "elements": [
+    {
+      "type": "textfield",
+      "style": "title",
+      "id": "title",
+      "text": "SETTINGS",
+      "position": {
+        "x": 230,
+        "y": 427
+      }
+    },
+    {
+      "type": "button",
+      "style": "button",
+      "id": "back",
+      "text": "Main Menu",
+      "onClick": "onBack",
+      "position": {
+        "x": 35,
+        "y": 44
+      },
+      "tabOrder": 1
+    },
+    {
+      "type": "textfield",
+      "style": "label",
+      "id": "heading",
+      "text": "DRIVING CONTROLS",
+      "position": {
+        "x": 232,
+        "y": 355
+      }
+    },
+    {
+      "type": "textfield",
+      "style": "small",
+      "id": "control0",
+      "text": "ZR / ZL   Accelerate / Brake",
+      "position": {
+        "x": 232,
+        "y": 322
+      }
+    },
+    {
+      "type": "textfield",
+      "style": "small",
+      "id": "control1",
+      "text": "L-STICK   Steer left / right",
+      "position": {
+        "x": 232,
+        "y": 294
+      }
+    },
+    {
+      "type": "textfield",
+      "style": "small",
+      "id": "control2",
+      "text": "Y         Handbrake",
+      "position": {
+        "x": 232,
+        "y": 266
+      }
+    },
+    {
+      "type": "textfield",
+      "style": "small",
+      "id": "control3",
+      "text": "DOWN      Reset car",
+      "position": {
+        "x": 232,
+        "y": 238
+      }
+    },
+    {
+      "type": "textfield",
+      "style": "small",
+      "id": "control4",
+      "text": "L / R     Shift down / up",
+      "position": {
+        "x": 232,
+        "y": 210
+      }
+    },
+    {
+      "type": "textfield",
+      "style": "small",
+      "id": "control5",
+      "text": "UP Lights / MINUS Map / X Cam",
+      "position": {
+        "x": 232,
+        "y": 182
+      }
+    },
+    {
+      "type": "textfield",
+      "style": "small",
+      "id": "control6",
+      "text": "PLUS      Pause / Menu",
+      "position": {
+        "x": 232,
+        "y": 154
+      }
+    },
+    {
+      "type": "textfield",
+      "style": "small",
+      "id": "note",
+      "text": "L3 + R3   Show / hide race debug controls",
+      "position": {
+        "x": 232,
+        "y": 44
+      }
+    },
+    {
+      "type": "dropdown",
+      "style": "dropdown",
+      "id": "theme",
+      "text": "Style: Classic",
+      "onClick": "onTheme",
+      "tabOrder": 2,
+      "position": {
+        "x": 4,
+        "y": 321
+      }
+    },
+    {
+      "type": "dropdown",
+      "style": "dropdown",
+      "id": "musicSong",
+      "text": "Menu music",
+      "onClick": "onMusicSong",
+      "tabOrder": 3,
+      "position": {
+        "x": 4,
+        "y": 283
+      }
+    },
+    {
+      "type": "dropdown",
+      "style": "dropdown",
+      "id": "musicEligible",
+      "text": "Include in playlist",
+      "onClick": "onMusicEligible",
+      "tabOrder": 4,
+      "position": {
+        "x": 4,
+        "y": 245
+      }
+    },
+    {
+      "type": "dropdown",
+      "style": "dropdown",
+      "id": "raceHud",
+      "text": "HUD: Automatic",
+      "onClick": "onRaceHud",
+      "tabOrder": 7,
+      "position": {
+        "x": 4,
+        "y": 207
+      }
+    },
+    {
+      "type": "dropdown",
+      "style": "dropdown",
+      "id": "hudUnits",
+      "text": "Speed: km/h",
+      "onClick": "onHudUnits",
+      "tabOrder": 8,
+      "position": {
+        "x": 4,
+        "y": 169
+      }
+    },
+    {
+      "type": "dropdown",
+      "style": "dropdown",
+      "id": "hudInstruments",
+      "text": "Gauges: Digital",
+      "onClick": "onHudInstruments",
+      "tabOrder": 9,
+      "position": {
+        "x": 4,
+        "y": 131
+      }
+    },
+    {
+      "type": "dropdown",
+      "style": "dropdown",
+      "id": "rearView",
+      "text": "Mirror: On",
+      "onClick": "onRearView",
+      "tabOrder": 10,
+      "position": {
+        "x": 4,
+        "y": 93
+      }
+    },
+    {
+      "type": "slider",
+      "id": "musicVolume",
+      "text": "Music",
+      "value": 0.35,
+      "onClick": "onMusicVolume",
+      "tabOrder": 11,
+      "layer": 10,
+      "width": 210,
+      "height": 25,
+      "font": "Menu",
+      "textScale": 0.7,
+      "colour": "#C0CDE8",
+      "accent": "#729BE5",
+      "hoverColour": "#FFF16A",
+      "position": {
+        "x": 232,
+        "y": 110
+      }
+    },
+    {
+      "type": "slider",
+      "id": "effectsVolume",
+      "text": "Sound effects",
+      "value": 1,
+      "onClick": "onEffectsVolume",
+      "tabOrder": 12,
+      "layer": 10,
+      "width": 210,
+      "height": 25,
+      "font": "Menu",
+      "textScale": 0.7,
+      "colour": "#C0CDE8",
+      "accent": "#729BE5",
+      "hoverColour": "#FFF16A",
+      "position": {
+        "x": 232,
+        "y": 65
+      }
+    },
+    {
+      "type": "dropdown",
+      "style": "dropdown",
+      "id": "debugTools",
+      "text": "Debug tools: Off",
+      "onClick": "onDebugTools",
+      "tabOrder": 13,
+      "position": {
+        "x": 455,
+        "y": 74
+      }
+    },
+    {
+      "type": "dropdown",
+      "style": "dropdown",
+      "id": "minimap",
+      "text": "Map: NFS3",
+      "onClick": "onMinimap",
+      "tabOrder": 14,
+      "position": {
+        "x": 455,
+        "y": 112
+      }
+    },
+    {
+      "type": "textfield",
+      "id": "mapControls",
+      "style": "small",
+      "text": "C  Camera / NUM +/-  Map zoom",
+      "position": {
+        "x": 455,
+        "y": 182
+      }
+    }
+  ]
+}

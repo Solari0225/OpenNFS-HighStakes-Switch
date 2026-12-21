@@ -1,0 +1,72 @@
+{
+  "extends": "theme.json",
+  "elements": [
+    {
+      "id": "nfs4Bg",
+      "resource": "nfs4BgTitle",
+      "fit": "contain",
+      "sliceLeft": 0,
+      "sliceRight": 0
+    },
+    {
+      "id": "nfs4RaceBarFrame",
+      "visible": false
+    },
+    {
+      "type": "shape",
+      "id": "quitShade",
+      "anchor": { "x": 0.5, "y": 0 },
+      "position": { "x": -180, "y": 145 },
+      "width": 360,
+      "height": 150,
+      "colour": "#04122CE6",
+      "layer": 40
+    },
+    {
+      "type": "textfield",
+      "id": "title",
+      "style": "title",
+      "text": "exit game",
+      "position": { "x": 112, "y": 445 }
+    },
+    {
+      "type": "textfield",
+      "id": "prompt",
+      "style": "eyebrow",
+      "text": "Return to Switch Homebrew Menu?",
+      "anchor": { "x": 0.5, "y": 0 },
+      "position": { "x": -118, "y": 248 }
+    },
+    {
+      "type": "button",
+      "id": "confirmExit",
+      "style": "button",
+      "text": "Exit Game",
+      "onClick": "onExit",
+      "anchor": { "x": 0.5, "y": 0 },
+      "position": { "x": -158, "y": 176 },
+      "width": 148,
+      "tabOrder": 0
+    },
+    {
+      "type": "button",
+      "id": "cancelExit",
+      "style": "button",
+      "text": "Cancel",
+      "onClick": "onPlay",
+      "anchor": { "x": 0.5, "y": 0 },
+      "position": { "x": 10, "y": 176 },
+      "width": 148,
+      "tabOrder": 1
+    },
+    {
+      "type": "button",
+      "id": "back",
+      "style": "backBtn",
+      "text": "Back...",
+      "onClick": "onPlay",
+      "position": { "x": 16, "y": 9 },
+      "tabOrder": 2
+    }
+  ]
+}

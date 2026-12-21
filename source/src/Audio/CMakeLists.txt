@@ -1,0 +1,6 @@
+add_library(OpenNFSAudio STATIC AudioOutput.cpp StreamingMusic.cpp MenuMusic.cpp MenuAudio.cpp PoliceRadio.cpp NFS4/EnginePlayback.cpp NFS4/TrackPlayback.cpp)
+if(NINTENDO_SWITCH)
+    target_link_libraries(OpenNFSAudio PUBLIC LibOpenNFS)
+else()
+    target_link_libraries(OpenNFSAudio PUBLIC LibOpenNFS PRIVATE miniaudio)
+endif()

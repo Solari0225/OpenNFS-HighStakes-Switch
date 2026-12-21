@@ -1,0 +1,49 @@
+{
+  "fonts": [
+    {
+      "name": "Roboto",
+      "path": "../resources/NFS_4/data/text/arial10b.ffn",
+      "size": 11
+    },
+    {
+      "name": "Menu",
+      "path": "../resources/NFS_4/data/text/arial10b.ffn",
+      "size": 10
+    },
+    {
+      "name": "MenuTitle",
+      "path": "../resources/NFS_4/data/text/galext18.ffn",
+      "size": 20
+    },
+    {
+      "name": "Modern",
+      "path": "../resources/NFS_4/data/text/arial10b.ffn",
+      "size": 10
+    },
+    {
+      "name": "ModernTitle",
+      "path": "../resources/NFS_4/data/text/galext18.ffn",
+      "size": 22
+    },
+    {
+      "name": "ModernSmall",
+      "path": "../resources/NFS_4/data/text/arial10b.ffn",
+      "size": 8
+    },
+    {
+      "name": "MenuZH",
+      "path": "../resources/ui/fonts/zh_cn.ttf",
+      "size": 11
+    },
+    {
+      "name": "MenuTitleZH",
+      "path": "../resources/ui/fonts/zh_cn.ttf",
+      "size": 19
+    },
+    {
+      "name": "SmallZH",
+      "path": "../resources/ui/fonts/zh_cn.ttf",
+      "size": 9
+    }
+  ]
+}

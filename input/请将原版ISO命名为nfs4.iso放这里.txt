@@ -1,0 +1,8 @@
+请将 1999 PC 原版《极品飞车 4：孤注一掷》(Need for Speed: High Stakes) 光盘镜像重命名为：
+  nfs4.iso
+放入本目录（input/nfs4.iso）。
+
+同时支持：
+1) 包含 SETUP/NFS4_INSTALL.EXE 的 RAR/ZIP 自解压完整版 ISO（例如 NFS4_PC.ISO）
+2) 根目录或子目录直接平铺 DATA/ 的 1999 EA 官方原版 CD-ROM ISO
+3) 直接将已解压的原版游戏 Data 文件夹放到 input/data/

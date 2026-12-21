@@ -1,0 +1,119 @@
+{
+  "extends": "theme.json",
+  "elements": [
+    {
+      "type": "textfield",
+      "style": "title",
+      "id": "title",
+      "text": "TRACK SELECTION",
+      "position": {
+        "x": 230,
+        "y": 427
+      }
+    },
+    {
+      "type": "dropdown",
+      "style": "dropdown",
+      "id": "trackName",
+      "text": "",
+      "position": {
+        "x": 230,
+        "y": 384
+      },
+      "onClick": "onTrack",
+      "tabOrder": 1,
+      "width": 340,
+      "entryWidth": 360,
+      "resource": "none",
+      "height": 28,
+      "entryHeight": 28,
+      "textOffset": {
+        "x": 0,
+        "y": 6
+      },
+      "textScale": 0.85,
+      "hoverResource": "none"
+    },
+    {
+      "type": "textfield",
+      "style": "small",
+      "id": "counter",
+      "text": "",
+      "position": {
+        "x": 555,
+        "y": 390
+      }
+    },
+    {
+      "type": "image",
+      "id": "trackPreview",
+      "resource": "track_homt",
+      "position": {
+        "x": 236,
+        "y": 101
+      },
+      "width": 340,
+      "height": 270,
+      "layer": 80
+    },
+    {
+      "type": "textfield",
+      "style": "small",
+      "id": "previewHint",
+      "text": "",
+      "position": {
+        "x": 325,
+        "y": 233
+      }
+    },
+    {
+      "type": "dropdown",
+      "style": "dropdown",
+      "id": "version",
+      "text": "NFS_3",
+      "onClick": "onVersion",
+      "position": {
+        "x": 8,
+        "y": 321
+      },
+      "tabOrder": 0
+    },
+    {
+      "type": "button",
+      "style": "button",
+      "id": "back",
+      "text": "Back",
+      "onClick": "onBack",
+      "position": {
+        "x": 35,
+        "y": 104
+      },
+      "tabOrder": 3
+    },
+    {
+      "type": "button",
+      "style": "button",
+      "id": "go",
+      "text": "Done",
+      "onClick": "onGo",
+      "position": {
+        "x": 449,
+        "y": 49
+      },
+      "tabOrder": 4
+    },
+    {
+      "type": "image",
+      "id": "routePreview",
+      "resource": "none",
+      "position": {
+        "x": 270,
+        "y": 80
+      },
+      "width": 300,
+      "height": 300,
+      "layer": 20,
+      "visible": false
+    }
+  ]
+}

@@ -1,0 +1,203 @@
+{
+  "extends": "theme.json",
+  "elements": [
+    {
+      "type": "image",
+      "id": "panT",
+      "resource": "nfs4PanT",
+      "position": { "x": 267, "y": 376 },
+      "right": 7,
+      "height": 34,
+      "sliceLeft": 205,
+      "sliceRight": 18,
+      "layer": 55
+    },
+    {
+      "type": "image",
+      "id": "panL",
+      "resource": "nfs4PanL",
+      "position": { "x": 254, "y": 66 },
+      "width": 13,
+      "height": 325,
+      "layer": 55
+    },
+    {
+      "type": "image",
+      "id": "panB",
+      "resource": "nfs4PanB",
+      "position": { "x": 267, "y": 35 },
+      "right": 7,
+      "height": 12,
+      "sliceLeft": 16,
+      "sliceRight": 16,
+      "layer": 55
+    },
+    {
+      "type": "image",
+      "id": "panS",
+      "resource": "nfs4PanS",
+      "position": { "x": 204, "y": 35 },
+      "width": 63,
+      "height": 31,
+      "layer": 55
+    },
+    {
+      "type": "textfield",
+      "id": "title",
+      "style": "title",
+      "text": "showcase",
+      "position": { "x": 118, "y": 445 }
+    },
+    {
+      "type": "textfield",
+      "id": "scStageSub",
+      "style": "subtitle",
+      "text": "Original 1999 Gallery & Narration",
+      "position": { "x": 126, "y": 428 }
+    },
+    {
+      "type": "dropdown",
+      "id": "scCategory",
+      "style": "dropdown",
+      "text": "Car Showcase",
+      "onClick": "onShowcaseCategory",
+      "position": { "x": 14, "y": 374 },
+      "width": 196,
+      "entryWidth": 216,
+      "tabOrder": 0
+    },
+    {
+      "type": "dropdown",
+      "id": "scItem",
+      "style": "dropdown",
+      "text": "BMW Z3 Roadster",
+      "onClick": "onShowcaseItem",
+      "position": { "x": 7, "y": 340 },
+      "width": 196,
+      "entryWidth": 216,
+      "tabOrder": 1
+    },
+    {
+      "type": "button",
+      "id": "scViewMode",
+      "style": "button",
+      "text": "Interior View",
+      "onClick": "onShowcaseViewMode",
+      "position": { "x": 3, "y": 306 },
+      "width": 168,
+      "tabOrder": 2
+    },
+    {
+      "type": "button",
+      "id": "scNextSlide",
+      "style": "button",
+      "text": "Next Photo",
+      "onClick": "onShowcaseNextSlide",
+      "position": { "x": 1, "y": 272 },
+      "width": 168,
+      "tabOrder": 3
+    },
+    {
+      "type": "button",
+      "id": "scReplayVoice",
+      "style": "button",
+      "text": "Play Narration",
+      "onClick": "onShowcaseVoice",
+      "position": { "x": 4, "y": 238 },
+      "width": 168,
+      "tabOrder": 4
+    },
+    {
+      "type": "button",
+      "id": "scCinema",
+      "style": "button",
+      "text": "Play Intro CG",
+      "onClick": "onShowcaseCinema",
+      "position": { "x": 10, "y": 204 },
+      "width": 168,
+      "tabOrder": 5
+    },
+    { "type": "textfield", "id": "scSpec0", "style": "small", "scale": 0.86, "colour": "#FFE46B", "text": "", "position": { "x": 10, "y": 178 } },
+    { "type": "textfield", "id": "scSpec1", "style": "small", "scale": 0.86, "colour": "#C4E0FF", "text": "", "position": { "x": 10, "y": 162 } },
+    { "type": "textfield", "id": "scSpec2", "style": "small", "scale": 0.86, "colour": "#C4E0FF", "text": "", "position": { "x": 10, "y": 146 } },
+    { "type": "textfield", "id": "scSpec3", "style": "small", "scale": 0.86, "colour": "#A8CCEE", "text": "", "position": { "x": 10, "y": 130 } },
+    { "type": "textfield", "id": "scSpec4", "style": "small", "scale": 0.86, "colour": "#A8CCEE", "text": "", "position": { "x": 10, "y": 114 } },
+    { "type": "textfield", "id": "scVoiceStatus", "style": "small", "scale": 0.86, "colour": "#7EE8A8", "text": "", "position": { "x": 10, "y": 92 } },
+    {
+      "type": "textfield",
+      "id": "scStageTitle",
+      "style": "eyebrow",
+      "text": "BMW Z3 Roadster 2.8",
+      "position": { "x": 278, "y": 384 },
+      "layer": 12
+    },
+    {
+      "type": "image",
+      "id": "scBrandBadge",
+      "resource": "nfs4Logo",
+      "position": { "x": 278, "y": 344 },
+      "width": 180,
+      "height": 26,
+      "fit": "contain",
+      "layer": 18
+    },
+    {
+      "type": "image",
+      "id": "scMainVisual",
+      "resource": "nfs4BgTitle",
+      "position": { "x": 278, "y": 68 },
+      "right": 20,
+      "height": 272,
+      "fit": "contain",
+      "layer": 35
+    },
+    {
+      "type": "textfield",
+      "id": "scCaption",
+      "style": "small",
+      "colour": "#FFE46B",
+      "text": "",
+      "position": { "x": 278, "y": 52 },
+      "layer": 14
+    },
+    {
+      "type": "button",
+      "id": "back",
+      "style": "backBtn",
+      "text": "Main Menu",
+      "onClick": "onPlay",
+      "position": { "x": 16, "y": 9 },
+      "tabOrder": 6
+    },
+    {
+      "type": "button",
+      "id": "rbCinema",
+      "style": "rbMain",
+      "text": "THEATER",
+      "onClick": "onShowcaseVoice",
+      "anchor": { "x": 1, "y": 0 },
+      "position": { "x": -408, "y": 5 },
+      "tabOrder": 7
+    },
+    {
+      "type": "button",
+      "id": "rbCareer",
+      "style": "rbSub",
+      "text": "Career",
+      "onClick": "onCareer",
+      "anchor": { "x": 1, "y": 0 },
+      "position": { "x": -266, "y": 8 },
+      "tabOrder": 8
+    },
+    {
+      "type": "button",
+      "id": "rbOptions",
+      "style": "rbSubRight",
+      "text": "Options",
+      "onClick": "onSettings",
+      "anchor": { "x": 1, "y": 0 },
+      "position": { "x": -149, "y": 9 },
+      "tabOrder": 9
+    }
+  ]
+}

@@ -1,0 +1,256 @@
+{
+  "extends": "theme.json",
+  "elements": [
+    {
+      "type": "image",
+      "id": "panT",
+      "resource": "nfs4PanT",
+      "position": { "x": 267, "y": 376 },
+      "right": 7,
+      "height": 34,
+      "sliceLeft": 205,
+      "sliceRight": 18,
+      "layer": 55
+    },
+    {
+      "type": "image",
+      "id": "panL",
+      "resource": "nfs4PanL",
+      "position": { "x": 254, "y": 66 },
+      "width": 13,
+      "height": 325,
+      "layer": 55
+    },
+    {
+      "type": "image",
+      "id": "panB",
+      "resource": "nfs4PanB",
+      "position": { "x": 267, "y": 35 },
+      "right": 7,
+      "height": 12,
+      "sliceLeft": 16,
+      "sliceRight": 16,
+      "layer": 55
+    },
+    {
+      "type": "image",
+      "id": "panS",
+      "resource": "nfs4PanS",
+      "position": { "x": 204, "y": 35 },
+      "width": 63,
+      "height": 31,
+      "layer": 55
+    },
+    {
+      "type": "textfield",
+      "id": "title",
+      "style": "title",
+      "text": "location",
+      "position": { "x": 118, "y": 445 }
+    },
+    {
+      "type": "textfield",
+      "id": "counter",
+      "style": "subtitle",
+      "text": "1 / 19",
+      "position": { "x": 126, "y": 428 }
+    },
+    {
+      "type": "dropdown",
+      "id": "trackName",
+      "style": "dropdown",
+      "text": "Select Track",
+      "onClick": "onTrack",
+      "position": { "x": 14, "y": 380 },
+      "width": 196,
+      "entryWidth": 212,
+      "tabOrder": 0
+    },
+    {
+      "type": "dropdown",
+      "id": "laps",
+      "style": "dropdown",
+      "text": "Laps: 2",
+      "onClick": "onLaps",
+      "position": { "x": 8, "y": 350 },
+      "width": 186,
+      "tabOrder": 1
+    },
+    {
+      "type": "dropdown",
+      "id": "direction",
+      "style": "dropdown",
+      "text": "Dir: Forward",
+      "onClick": "onDirection",
+      "position": { "x": 4, "y": 320 },
+      "width": 186,
+      "tabOrder": 2
+    },
+    {
+      "type": "dropdown",
+      "id": "mirror",
+      "style": "dropdown",
+      "text": "Track: Normal",
+      "onClick": "onMirror",
+      "position": { "x": 1, "y": 290 },
+      "width": 186,
+      "tabOrder": 3
+    },
+    {
+      "type": "dropdown",
+      "id": "weather",
+      "style": "dropdown",
+      "text": "Weather: Off",
+      "onClick": "onWeather",
+      "position": { "x": 1, "y": 260 },
+      "width": 186,
+      "tabOrder": 4
+    },
+    {
+      "type": "dropdown",
+      "id": "night",
+      "style": "dropdown",
+      "text": "Time: Day",
+      "onClick": "onNight",
+      "position": { "x": 4, "y": 230 },
+      "width": 186,
+      "tabOrder": 5
+    },
+    {
+      "type": "dropdown",
+      "id": "traffic",
+      "style": "dropdown",
+      "text": "Traffic: On",
+      "onClick": "onTraffic",
+      "position": { "x": 9, "y": 200 },
+      "width": 186,
+      "tabOrder": 6
+    },
+    {
+      "type": "dropdown",
+      "id": "physics",
+      "style": "dropdown",
+      "text": "Physics: High Stakes",
+      "onClick": "onPhysics",
+      "position": { "x": 16, "y": 170 },
+      "width": 186,
+      "tabOrder": 7
+    },
+    {
+      "type": "dropdown",
+      "id": "version",
+      "style": "dropdown",
+      "text": "NFS_4",
+      "onClick": "onVersion",
+      "position": { "x": 26, "y": 140 },
+      "width": 156,
+      "tabOrder": 8
+    },
+    {
+      "type": "textfield",
+      "id": "trackBannerTitle",
+      "style": "eyebrow",
+      "text": "TRACK SCENERY  &  LIVE EA MAD VIDEO WALL",
+      "position": { "x": 278, "y": 384 },
+      "layer": 12
+    },
+    {
+      "type": "image",
+      "id": "trackPreview",
+      "resource": "nfs4BgCircuit",
+      "position": { "x": 278, "y": 60 },
+      "width": 396,
+      "height": 297,
+      "fit": "contain",
+      "layer": 45
+    },
+    {
+      "type": "textfield",
+      "id": "previewHint",
+      "style": "small",
+      "text": "",
+      "position": { "x": 410, "y": 200 },
+      "layer": 12
+    },
+    {
+      "type": "textfield",
+      "id": "routeLabel",
+      "style": "small",
+      "colour": "#FFE46B",
+      "text": "3D ROUTE",
+      "position": { "x": 690, "y": 190 },
+      "layer": 14
+    },
+    {
+      "type": "image",
+      "id": "routePreview",
+      "resource": "missingResource",
+      "position": { "x": 688, "y": 58 },
+      "width": 148,
+      "height": 128,
+      "fit": "contain",
+      "layer": 42,
+      "visible": false
+    },
+    {
+      "type": "shape",
+      "id": "trackMadBorder",
+      "position": { "x": 690, "y": 208 },
+      "width": 144,
+      "height": 144,
+      "colour": "#3E8EF5AA",
+      "layer": 44,
+      "visible": false
+    },
+    {
+      "type": "image",
+      "id": "trackMadFrame",
+      "resource": "nfs4Logo",
+      "position": { "x": 692, "y": 210 },
+      "width": 140,
+      "height": 140,
+      "fit": "contain",
+      "layer": 40,
+      "visible": false
+    },
+    {
+      "type": "button",
+      "id": "back",
+      "style": "backBtn",
+      "text": "Back...",
+      "onClick": "onBack",
+      "position": { "x": 16, "y": 9 },
+      "tabOrder": 9
+    },
+    {
+      "type": "button",
+      "id": "go",
+      "style": "rbMain",
+      "text": "ACCEPT",
+      "onClick": "onGo",
+      "anchor": { "x": 1, "y": 0 },
+      "position": { "x": -408, "y": 5 },
+      "tabOrder": 10
+    },
+    {
+      "type": "button",
+      "id": "rbOptions",
+      "style": "rbSub",
+      "text": "Options",
+      "onClick": "onSettings",
+      "anchor": { "x": 1, "y": 0 },
+      "position": { "x": -266, "y": 8 },
+      "tabOrder": 11
+    },
+    {
+      "type": "button",
+      "id": "rbPlay",
+      "style": "rbSubRight",
+      "text": "Main Menu",
+      "onClick": "onPlay",
+      "anchor": { "x": 1, "y": 0 },
+      "position": { "x": -149, "y": 9 },
+      "tabOrder": 12
+    }
+  ]
+}

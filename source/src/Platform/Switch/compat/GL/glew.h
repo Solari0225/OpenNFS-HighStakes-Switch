@@ -1,0 +1,246 @@
+#pragma once
+// Switch OpenGL 4.3 Core 兼容加载层（替代桌面 GLEW，对接 switch-mesa + eglGetProcAddress）
+#ifndef __gl_h_
+#define __gl_h_
+#endif
+#include <GL/glcorearb.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef unsigned int GLenum;
+#define GLEW_OK 0
+#define GLEW_NO_ERROR 0
+#define GLEW_ERROR_NO_GL_VERSION 1
+#define GLEW_VERSION_3_3 1
+#define GLEW_VERSION_4_3 1
+#define GLEW_EXT_texture_filter_anisotropic 1
+#ifndef GL_TEXTURE_MAX_ANISOTROPY_EXT
+#define GL_TEXTURE_MAX_ANISOTROPY_EXT 0x84FE
+#endif
+#ifndef GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT
+#define GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT 0x84FF
+#endif
+
+extern GLboolean glewExperimental;
+GLenum glewInit(void);
+const GLubyte *glewGetErrorString(GLenum error);
+
+extern PFNGLACTIVETEXTUREPROC onfs_glActiveTexture;
+extern PFNGLATTACHSHADERPROC onfs_glAttachShader;
+extern PFNGLBINDATTRIBLOCATIONPROC onfs_glBindAttribLocation;
+extern PFNGLBINDBUFFERPROC onfs_glBindBuffer;
+extern PFNGLBINDFRAMEBUFFERPROC onfs_glBindFramebuffer;
+extern PFNGLBINDRENDERBUFFERPROC onfs_glBindRenderbuffer;
+extern PFNGLBINDSAMPLERPROC onfs_glBindSampler;
+extern PFNGLBINDTEXTUREPROC onfs_glBindTexture;
+extern PFNGLBINDVERTEXARRAYPROC onfs_glBindVertexArray;
+extern PFNGLBLENDEQUATIONPROC onfs_glBlendEquation;
+extern PFNGLBLENDEQUATIONSEPARATEPROC onfs_glBlendEquationSeparate;
+extern PFNGLBLENDFUNCPROC onfs_glBlendFunc;
+extern PFNGLBLENDFUNCSEPARATEPROC onfs_glBlendFuncSeparate;
+extern PFNGLBUFFERDATAPROC onfs_glBufferData;
+extern PFNGLBUFFERSUBDATAPROC onfs_glBufferSubData;
+extern PFNGLCHECKFRAMEBUFFERSTATUSPROC onfs_glCheckFramebufferStatus;
+extern PFNGLCLEARPROC onfs_glClear;
+extern PFNGLCLEARCOLORPROC onfs_glClearColor;
+extern PFNGLCLIPCONTROLPROC onfs_glClipControl;
+extern PFNGLCOMPILESHADERPROC onfs_glCompileShader;
+extern PFNGLCREATEPROGRAMPROC onfs_glCreateProgram;
+extern PFNGLCREATESHADERPROC onfs_glCreateShader;
+extern PFNGLCULLFACEPROC onfs_glCullFace;
+extern PFNGLDELETEBUFFERSPROC onfs_glDeleteBuffers;
+extern PFNGLDELETEFRAMEBUFFERSPROC onfs_glDeleteFramebuffers;
+extern PFNGLDELETEPROGRAMPROC onfs_glDeleteProgram;
+extern PFNGLDELETERENDERBUFFERSPROC onfs_glDeleteRenderbuffers;
+extern PFNGLDELETESAMPLERSPROC onfs_glDeleteSamplers;
+extern PFNGLDELETESHADERPROC onfs_glDeleteShader;
+extern PFNGLDELETETEXTURESPROC onfs_glDeleteTextures;
+extern PFNGLDELETEVERTEXARRAYSPROC onfs_glDeleteVertexArrays;
+extern PFNGLDEPTHFUNCPROC onfs_glDepthFunc;
+extern PFNGLDEPTHMASKPROC onfs_glDepthMask;
+extern PFNGLDETACHSHADERPROC onfs_glDetachShader;
+extern PFNGLDISABLEPROC onfs_glDisable;
+extern PFNGLDISABLEVERTEXATTRIBARRAYPROC onfs_glDisableVertexAttribArray;
+extern PFNGLDRAWARRAYSPROC onfs_glDrawArrays;
+extern PFNGLDRAWBUFFERPROC onfs_glDrawBuffer;
+extern PFNGLDRAWBUFFERSPROC onfs_glDrawBuffers;
+extern PFNGLDRAWELEMENTSPROC onfs_glDrawElements;
+extern PFNGLDRAWELEMENTSBASEVERTEXPROC onfs_glDrawElementsBaseVertex;
+extern PFNGLENABLEPROC onfs_glEnable;
+extern PFNGLENABLEVERTEXATTRIBARRAYPROC onfs_glEnableVertexAttribArray;
+extern PFNGLFRAMEBUFFERRENDERBUFFERPROC onfs_glFramebufferRenderbuffer;
+extern PFNGLFRAMEBUFFERTEXTURE2DPROC onfs_glFramebufferTexture2D;
+extern PFNGLFRAMEBUFFERTEXTURELAYERPROC onfs_glFramebufferTextureLayer;
+extern PFNGLFRONTFACEPROC onfs_glFrontFace;
+extern PFNGLGENBUFFERSPROC onfs_glGenBuffers;
+extern PFNGLGENFRAMEBUFFERSPROC onfs_glGenFramebuffers;
+extern PFNGLGENRENDERBUFFERSPROC onfs_glGenRenderbuffers;
+extern PFNGLGENSAMPLERSPROC onfs_glGenSamplers;
+extern PFNGLGENTEXTURESPROC onfs_glGenTextures;
+extern PFNGLGENVERTEXARRAYSPROC onfs_glGenVertexArrays;
+extern PFNGLGENERATEMIPMAPPROC onfs_glGenerateMipmap;
+extern PFNGLGETATTRIBLOCATIONPROC onfs_glGetAttribLocation;
+extern PFNGLGETBOOLEANVPROC onfs_glGetBooleanv;
+extern PFNGLGETERRORPROC onfs_glGetError;
+extern PFNGLGETFLOATVPROC onfs_glGetFloatv;
+extern PFNGLGETINTEGERVPROC onfs_glGetIntegerv;
+extern PFNGLGETPROGRAMINFOLOGPROC onfs_glGetProgramInfoLog;
+extern PFNGLGETPROGRAMIVPROC onfs_glGetProgramiv;
+extern PFNGLGETSHADERINFOLOGPROC onfs_glGetShaderInfoLog;
+extern PFNGLGETSHADERIVPROC onfs_glGetShaderiv;
+extern PFNGLGETSTRINGPROC onfs_glGetString;
+extern PFNGLGETSTRINGIPROC onfs_glGetStringi;
+extern PFNGLGETTEXIMAGEPROC onfs_glGetTexImage;
+extern PFNGLGETUNIFORMLOCATIONPROC onfs_glGetUniformLocation;
+extern PFNGLGETVERTEXATTRIBPOINTERVPROC onfs_glGetVertexAttribPointerv;
+extern PFNGLGETVERTEXATTRIBIVPROC onfs_glGetVertexAttribiv;
+extern PFNGLISENABLEDPROC onfs_glIsEnabled;
+extern PFNGLISPROGRAMPROC onfs_glIsProgram;
+extern PFNGLLINEWIDTHPROC onfs_glLineWidth;
+extern PFNGLLINKPROGRAMPROC onfs_glLinkProgram;
+extern PFNGLPIXELSTOREIPROC onfs_glPixelStorei;
+extern PFNGLPOLYGONMODEPROC onfs_glPolygonMode;
+extern PFNGLPOLYGONOFFSETPROC onfs_glPolygonOffset;
+extern PFNGLREADBUFFERPROC onfs_glReadBuffer;
+extern PFNGLREADPIXELSPROC onfs_glReadPixels;
+extern PFNGLRENDERBUFFERSTORAGEPROC onfs_glRenderbufferStorage;
+extern PFNGLSAMPLERPARAMETERIPROC onfs_glSamplerParameteri;
+extern PFNGLSCISSORPROC onfs_glScissor;
+extern PFNGLSHADERSOURCEPROC onfs_glShaderSource;
+extern PFNGLTEXIMAGE2DPROC onfs_glTexImage2D;
+extern PFNGLTEXIMAGE3DPROC onfs_glTexImage3D;
+extern PFNGLTEXPARAMETERFPROC onfs_glTexParameterf;
+extern PFNGLTEXPARAMETERFVPROC onfs_glTexParameterfv;
+extern PFNGLTEXPARAMETERIPROC onfs_glTexParameteri;
+extern PFNGLTEXSTORAGE3DPROC onfs_glTexStorage3D;
+extern PFNGLTEXSUBIMAGE2DPROC onfs_glTexSubImage2D;
+extern PFNGLTEXSUBIMAGE3DPROC onfs_glTexSubImage3D;
+extern PFNGLTEXTUREPARAMETERIPROC onfs_glTextureParameteri;
+extern PFNGLTEXTUREVIEWPROC onfs_glTextureView;
+extern PFNGLUNIFORM1FPROC onfs_glUniform1f;
+extern PFNGLUNIFORM1FVPROC onfs_glUniform1fv;
+extern PFNGLUNIFORM1IPROC onfs_glUniform1i;
+extern PFNGLUNIFORM1UIPROC onfs_glUniform1ui;
+extern PFNGLUNIFORM2FPROC onfs_glUniform2f;
+extern PFNGLUNIFORM3FPROC onfs_glUniform3f;
+extern PFNGLUNIFORM3FVPROC onfs_glUniform3fv;
+extern PFNGLUNIFORM4FPROC onfs_glUniform4f;
+extern PFNGLUNIFORMMATRIX3FVPROC onfs_glUniformMatrix3fv;
+extern PFNGLUNIFORMMATRIX4FVPROC onfs_glUniformMatrix4fv;
+extern PFNGLUSEPROGRAMPROC onfs_glUseProgram;
+extern PFNGLVERTEXATTRIBIPOINTERPROC onfs_glVertexAttribIPointer;
+extern PFNGLVERTEXATTRIBPOINTERPROC onfs_glVertexAttribPointer;
+extern PFNGLVIEWPORTPROC onfs_glViewport;
+
+#define glActiveTexture onfs_glActiveTexture
+#define glAttachShader onfs_glAttachShader
+#define glBindAttribLocation onfs_glBindAttribLocation
+#define glBindBuffer onfs_glBindBuffer
+#define glBindFramebuffer onfs_glBindFramebuffer
+#define glBindRenderbuffer onfs_glBindRenderbuffer
+#define glBindSampler onfs_glBindSampler
+#define glBindTexture onfs_glBindTexture
+#define glBindVertexArray onfs_glBindVertexArray
+#define glBlendEquation onfs_glBlendEquation
+#define glBlendEquationSeparate onfs_glBlendEquationSeparate
+#define glBlendFunc onfs_glBlendFunc
+#define glBlendFuncSeparate onfs_glBlendFuncSeparate
+#define glBufferData onfs_glBufferData
+#define glBufferSubData onfs_glBufferSubData
+#define glCheckFramebufferStatus onfs_glCheckFramebufferStatus
+#define glClear onfs_glClear
+#define glClearColor onfs_glClearColor
+#define glClipControl onfs_glClipControl
+#define glCompileShader onfs_glCompileShader
+#define glCreateProgram onfs_glCreateProgram
+#define glCreateShader onfs_glCreateShader
+#define glCullFace onfs_glCullFace
+#define glDeleteBuffers onfs_glDeleteBuffers
+#define glDeleteFramebuffers onfs_glDeleteFramebuffers
+#define glDeleteProgram onfs_glDeleteProgram
+#define glDeleteRenderbuffers onfs_glDeleteRenderbuffers
+#define glDeleteSamplers onfs_glDeleteSamplers
+#define glDeleteShader onfs_glDeleteShader
+#define glDeleteTextures onfs_glDeleteTextures
+#define glDeleteVertexArrays onfs_glDeleteVertexArrays
+#define glDepthFunc onfs_glDepthFunc
+#define glDepthMask onfs_glDepthMask
+#define glDetachShader onfs_glDetachShader
+#define glDisable onfs_glDisable
+#define glDisableVertexAttribArray onfs_glDisableVertexAttribArray
+#define glDrawArrays onfs_glDrawArrays
+#define glDrawBuffer onfs_glDrawBuffer
+#define glDrawBuffers onfs_glDrawBuffers
+#define glDrawElements onfs_glDrawElements
+#define glDrawElementsBaseVertex onfs_glDrawElementsBaseVertex
+#define glEnable onfs_glEnable
+#define glEnableVertexAttribArray onfs_glEnableVertexAttribArray
+#define glFramebufferRenderbuffer onfs_glFramebufferRenderbuffer
+#define glFramebufferTexture2D onfs_glFramebufferTexture2D
+#define glFramebufferTextureLayer onfs_glFramebufferTextureLayer
+#define glFrontFace onfs_glFrontFace
+#define glGenBuffers onfs_glGenBuffers
+#define glGenFramebuffers onfs_glGenFramebuffers
+#define glGenRenderbuffers onfs_glGenRenderbuffers
+#define glGenSamplers onfs_glGenSamplers
+#define glGenTextures onfs_glGenTextures
+#define glGenVertexArrays onfs_glGenVertexArrays
+#define glGenerateMipmap onfs_glGenerateMipmap
+#define glGetAttribLocation onfs_glGetAttribLocation
+#define glGetBooleanv onfs_glGetBooleanv
+#define glGetError onfs_glGetError
+#define glGetFloatv onfs_glGetFloatv
+#define glGetIntegerv onfs_glGetIntegerv
+#define glGetProgramInfoLog onfs_glGetProgramInfoLog
+#define glGetProgramiv onfs_glGetProgramiv
+#define glGetShaderInfoLog onfs_glGetShaderInfoLog
+#define glGetShaderiv onfs_glGetShaderiv
+#define glGetString onfs_glGetString
+#define glGetStringi onfs_glGetStringi
+#define glGetTexImage onfs_glGetTexImage
+#define glGetUniformLocation onfs_glGetUniformLocation
+#define glGetVertexAttribPointerv onfs_glGetVertexAttribPointerv
+#define glGetVertexAttribiv onfs_glGetVertexAttribiv
+#define glIsEnabled onfs_glIsEnabled
+#define glIsProgram onfs_glIsProgram
+#define glLineWidth onfs_glLineWidth
+#define glLinkProgram onfs_glLinkProgram
+#define glPixelStorei onfs_glPixelStorei
+#define glPolygonMode onfs_glPolygonMode
+#define glPolygonOffset onfs_glPolygonOffset
+#define glReadBuffer onfs_glReadBuffer
+#define glReadPixels onfs_glReadPixels
+#define glRenderbufferStorage onfs_glRenderbufferStorage
+#define glSamplerParameteri onfs_glSamplerParameteri
+#define glScissor onfs_glScissor
+#define glShaderSource onfs_glShaderSource
+#define glTexImage2D onfs_glTexImage2D
+#define glTexImage3D onfs_glTexImage3D
+#define glTexParameterf onfs_glTexParameterf
+#define glTexParameterfv onfs_glTexParameterfv
+#define glTexParameteri onfs_glTexParameteri
+#define glTexStorage3D onfs_glTexStorage3D
+#define glTexSubImage2D onfs_glTexSubImage2D
+#define glTexSubImage3D onfs_glTexSubImage3D
+#define glTextureParameteri onfs_glTextureParameteri
+#define glTextureView onfs_glTextureView
+#define glUniform1f onfs_glUniform1f
+#define glUniform1fv onfs_glUniform1fv
+#define glUniform1i onfs_glUniform1i
+#define glUniform1ui onfs_glUniform1ui
+#define glUniform2f onfs_glUniform2f
+#define glUniform3f onfs_glUniform3f
+#define glUniform3fv onfs_glUniform3fv
+#define glUniform4f onfs_glUniform4f
+#define glUniformMatrix3fv onfs_glUniformMatrix3fv
+#define glUniformMatrix4fv onfs_glUniformMatrix4fv
+#define glUseProgram onfs_glUseProgram
+#define glVertexAttribIPointer onfs_glVertexAttribIPointer
+#define glVertexAttribPointer onfs_glVertexAttribPointer
+#define glViewport onfs_glViewport
+
+#ifdef __cplusplus
+}
+#endif

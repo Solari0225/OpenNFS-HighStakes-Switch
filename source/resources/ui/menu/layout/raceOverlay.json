@@ -1,0 +1,15 @@
+{
+  "elements": [
+    {
+      "type": "image",
+      "resource": "onfsLogo",
+      "scale": 0.1,
+      "layer": 0,
+      "position": {
+        "x": "5",
+        "y": "5"
+      },
+      "onClick": "onLogoClick"
+    }
+  ]
+}

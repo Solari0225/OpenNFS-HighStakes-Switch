@@ -1,0 +1,387 @@
+{
+  "extends": "theme.json",
+  "elements": [
+    {
+      "id": "nfs4Bg",
+      "resource": "nfs4BgGeneral",
+      "sliceLeft": 10,
+      "sliceRight": 500
+    },
+    {
+      "type": "textfield",
+      "id": "title",
+      "style": "title",
+      "text": "options",
+      "position": { "x": 118, "y": 445 }
+    },
+    {
+      "type": "textfield",
+      "id": "subtitle",
+      "style": "subtitle",
+      "text": "Car Tuning, Audio & Display",
+      "position": { "x": 126, "y": 428 }
+    },
+    {
+      "type": "dropdown",
+      "id": "language",
+      "style": "dropdown",
+      "text": "Language: English",
+      "onClick": "onLanguage",
+      "position": { "x": 12, "y": 384 },
+      "width": 176,
+      "tabOrder": 0
+    },
+    {
+      "type": "dropdown",
+      "id": "renderMode",
+      "style": "dropdown",
+      "text": "Render: 3dfx Glide HD",
+      "onClick": "onRenderMode",
+      "position": { "x": 6, "y": 356 },
+      "width": 176,
+      "tabOrder": 1
+    },
+    {
+      "type": "dropdown",
+      "id": "glideFog",
+      "style": "dropdown",
+      "text": "Fog: 3dfx Classic",
+      "onClick": "onGlideFog",
+      "position": { "x": 3, "y": 328 },
+      "width": 176,
+      "tabOrder": 2
+    },
+    {
+      "type": "dropdown",
+      "id": "glideDither",
+      "style": "dropdown",
+      "text": "3dfx Dither: Off",
+      "onClick": "onGlideDither",
+      "position": { "x": 1, "y": 300 },
+      "width": 176,
+      "tabOrder": 3
+    },
+    {
+      "type": "dropdown",
+      "id": "showFps",
+      "style": "dropdown",
+      "text": "Show FPS: Off",
+      "onClick": "onShowFps",
+      "position": { "x": 1, "y": 272 },
+      "width": 176,
+      "tabOrder": 4
+    },
+    {
+      "type": "dropdown",
+      "id": "raceHud",
+      "style": "dropdown",
+      "text": "HUD: Automatic",
+      "onClick": "onRaceHud",
+      "position": { "x": 3, "y": 244 },
+      "width": 176,
+      "tabOrder": 5
+    },
+    {
+      "type": "dropdown",
+      "id": "hudUnits",
+      "style": "dropdown",
+      "text": "Speed: km/h",
+      "onClick": "onHudUnits",
+      "position": { "x": 6, "y": 216 },
+      "width": 176,
+      "tabOrder": 6
+    },
+    {
+      "type": "dropdown",
+      "id": "hudInstruments",
+      "style": "dropdown",
+      "text": "Gauges: Digital",
+      "onClick": "onHudInstruments",
+      "position": { "x": 11, "y": 188 },
+      "width": 176,
+      "tabOrder": 7
+    },
+    {
+      "type": "dropdown",
+      "id": "rearView",
+      "style": "dropdown",
+      "text": "Mirror: On",
+      "onClick": "onRearView",
+      "position": { "x": 16, "y": 160 },
+      "width": 176,
+      "tabOrder": 8
+    },
+    {
+      "type": "dropdown",
+      "id": "minimap",
+      "style": "dropdown",
+      "text": "Map: NFS3",
+      "onClick": "onMinimap",
+      "position": { "x": 22, "y": 132 },
+      "width": 176,
+      "tabOrder": 9
+    },
+    {
+      "type": "dropdown",
+      "id": "musicSong",
+      "style": "dropdown",
+      "text": "Menu Music",
+      "onClick": "onMusicSong",
+      "position": { "x": 28, "y": 104 },
+      "width": 176,
+      "entryWidth": 212,
+      "tabOrder": 10
+    },
+    {
+      "type": "dropdown",
+      "id": "debugTools",
+      "style": "dropdown",
+      "text": "Debug tools: Off",
+      "onClick": "onDebugTools",
+      "position": { "x": 34, "y": 76 },
+      "width": 176,
+      "tabOrder": 11
+    },
+    {
+      "type": "textfield",
+      "id": "tuningHeading",
+      "style": "eyebrow",
+      "text": "CAR TUNING  -  LIVE NFS4 PHYSICS",
+      "position": { "x": 236, "y": 404 }
+    },
+    {
+      "type": "slider",
+      "id": "tuneBrake",
+      "text": "Brake Bias",
+      "value": 0.5,
+      "onClick": "onTuneBrake",
+      "tabOrder": 12,
+      "layer": 14,
+      "right": 26,
+      "height": 22,
+      "font": "Menu",
+      "textScale": 0.80,
+      "colour": "#B4DAFF",
+      "accent": "#56B8FF",
+      "hoverColour": "#FFF478",
+      "position": { "x": 234, "y": 376 }
+    },
+    {
+      "type": "slider",
+      "id": "tuneGear",
+      "text": "Gear Ratio",
+      "value": 0.5,
+      "onClick": "onTuneGear",
+      "tabOrder": 13,
+      "layer": 14,
+      "right": 26,
+      "height": 22,
+      "font": "Menu",
+      "textScale": 0.80,
+      "colour": "#B4DAFF",
+      "accent": "#56B8FF",
+      "hoverColour": "#FFF478",
+      "position": { "x": 234, "y": 350 }
+    },
+    {
+      "type": "slider",
+      "id": "tuneDownforce",
+      "text": "Downforce",
+      "value": 0.5,
+      "onClick": "onTuneDownforce",
+      "tabOrder": 14,
+      "layer": 14,
+      "right": 26,
+      "height": 22,
+      "font": "Menu",
+      "textScale": 0.80,
+      "colour": "#B4DAFF",
+      "accent": "#56B8FF",
+      "hoverColour": "#FFF478",
+      "position": { "x": 234, "y": 324 }
+    },
+    {
+      "type": "slider",
+      "id": "tuneSuspension",
+      "text": "Suspension",
+      "value": 0.5,
+      "onClick": "onTuneSuspension",
+      "tabOrder": 15,
+      "layer": 14,
+      "right": 26,
+      "height": 22,
+      "font": "Menu",
+      "textScale": 0.80,
+      "colour": "#B4DAFF",
+      "accent": "#56B8FF",
+      "hoverColour": "#FFF478",
+      "position": { "x": 234, "y": 298 }
+    },
+    {
+      "type": "slider",
+      "id": "cameraFov",
+      "text": "Camera FOV",
+      "value": 0.2,
+      "onClick": "onCameraFov",
+      "tabOrder": 16,
+      "layer": 14,
+      "right": 26,
+      "height": 22,
+      "font": "Menu",
+      "textScale": 0.80,
+      "colour": "#FFE46B",
+      "accent": "#56B8FF",
+      "hoverColour": "#FFFFFF",
+      "position": { "x": 234, "y": 272 }
+    },
+    {
+      "type": "textfield",
+      "id": "tuningSummary",
+      "style": "small",
+      "colour": "#FFE46B",
+      "text": "",
+      "position": { "x": 238, "y": 254 }
+    },
+    {
+      "type": "image",
+      "id": "ruleAudio",
+      "resource": "nfs4HoriRule",
+      "position": { "x": 234, "y": 240 },
+      "right": 26,
+      "height": 6,
+      "sliceLeft": 24,
+      "sliceRight": 24,
+      "layer": 20
+    },
+    {
+      "type": "textfield",
+      "id": "audioHeading",
+      "style": "eyebrow",
+      "text": "AUDIO VOLUME",
+      "position": { "x": 236, "y": 224 }
+    },
+    {
+      "type": "slider",
+      "id": "musicVolume",
+      "text": "Music Vol",
+      "value": 0.35,
+      "onClick": "onMusicVolume",
+      "tabOrder": 17,
+      "layer": 14,
+      "right": 26,
+      "height": 22,
+      "font": "Menu",
+      "textScale": 0.80,
+      "colour": "#B4DAFF",
+      "accent": "#56B8FF",
+      "hoverColour": "#FFF478",
+      "position": { "x": 234, "y": 196 }
+    },
+    {
+      "type": "slider",
+      "id": "effectsVolume",
+      "text": "SFX/Speech",
+      "value": 1.0,
+      "onClick": "onEffectsVolume",
+      "tabOrder": 18,
+      "layer": 14,
+      "right": 26,
+      "height": 22,
+      "font": "Menu",
+      "textScale": 0.80,
+      "colour": "#B4DAFF",
+      "accent": "#56B8FF",
+      "hoverColour": "#FFF478",
+      "position": { "x": 234, "y": 170 }
+    },
+    {
+      "type": "image",
+      "id": "ruleControls",
+      "resource": "nfs4HoriRule",
+      "position": { "x": 234, "y": 154 },
+      "right": 26,
+      "height": 6,
+      "sliceLeft": 24,
+      "sliceRight": 24,
+      "layer": 20
+    },
+    {
+      "type": "textfield",
+      "id": "controls",
+      "style": "eyebrow",
+      "text": "SWITCH CONTROLS (DRIVE / COP / REPLAY)",
+      "position": { "x": 236, "y": 138 }
+    },
+    {
+      "type": "textfield",
+      "id": "control0",
+      "style": "small",
+      "colour": "#CBE4FF",
+      "text": "ZR/A: Accel   ZL/B: Brake   L-STICK: Steer   Y: Handbrake",
+      "position": { "x": 236, "y": 120 }
+    },
+    {
+      "type": "textfield",
+      "id": "control1",
+      "style": "small",
+      "colour": "#CBE4FF",
+      "text": "L/R: Shift   X: Camera   MINUS: Map   DOWN: Reset   +: Pause",
+      "position": { "x": 236, "y": 104 }
+    },
+    {
+      "type": "textfield",
+      "id": "control2",
+      "style": "small",
+      "colour": "#FFE46B",
+      "text": "BE THE COP: UP Siren  |  L/L3 Roadblock  |  R/R3 Chopper",
+      "position": { "x": 236, "y": 88 }
+    },
+    {
+      "type": "textfield",
+      "id": "control3",
+      "style": "small",
+      "colour": "#88E8B8",
+      "text": "REPLAY (Pause -> Watch Replay): A Pause | L/R Speed | X Cam",
+      "position": { "x": 236, "y": 72 }
+    },
+    {
+      "type": "button",
+      "id": "back",
+      "style": "backBtn",
+      "text": "Back...",
+      "onClick": "onBack",
+      "position": { "x": 16, "y": 9 },
+      "tabOrder": 19
+    },
+    {
+      "type": "button",
+      "id": "rbPlay",
+      "style": "rbMain",
+      "text": "MAIN MENU",
+      "onClick": "onPlay",
+      "anchor": { "x": 1, "y": 0 },
+      "position": { "x": -408, "y": 5 },
+      "tabOrder": 20
+    },
+    {
+      "type": "button",
+      "id": "rbCareer",
+      "style": "rbSub",
+      "text": "Career",
+      "onClick": "onCareer",
+      "anchor": { "x": 1, "y": 0 },
+      "position": { "x": -266, "y": 8 },
+      "tabOrder": 21
+    },
+    {
+      "type": "button",
+      "id": "rbShowcase",
+      "style": "rbSubRight",
+      "text": "Showcase",
+      "onClick": "onShowcase",
+      "anchor": { "x": 1, "y": 0 },
+      "position": { "x": -149, "y": 9 },
+      "tabOrder": 22
+    }
+  ]
+}

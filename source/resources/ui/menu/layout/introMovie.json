@@ -1,0 +1,60 @@
+{
+  "canvas": {
+    "width": 1600,
+    "height": 900,
+    "minWidth": 1280,
+    "mode": "expand"
+  },
+  "elements": [
+    {
+      "type": "shape",
+      "id": "cinemaBg",
+      "position": { "x": 0, "y": 0 },
+      "right": 0,
+      "top": 0,
+      "colour": "#000000FF",
+      "layer": 200
+    },
+    {
+      "type": "image",
+      "id": "movieFrame",
+      "resource": "none",
+      "anchor": { "x": 0.5, "y": 0 },
+      "position": { "x": -600, "y": 0 },
+      "width": 1200,
+      "height": 900,
+      "fit": "contain",
+      "layer": 100
+    },
+    {
+      "type": "shape",
+      "id": "cinemaFooter",
+      "position": { "x": 0, "y": 0 },
+      "right": 0,
+      "height": 48,
+      "colour": "#030A18B8",
+      "layer": 25
+    },
+    {
+      "type": "textfield",
+      "id": "movieTitle",
+      "font": "ModernSmall",
+      "colour": "#FFD859",
+      "scale": 0.82,
+      "position": { "x": 40, "y": 15 },
+      "text": "NEED FOR SPEED: HIGH STAKES",
+      "layer": 10
+    },
+    {
+      "type": "textfield",
+      "id": "movieHint",
+      "font": "ModernSmall",
+      "colour": "#DCEBFF",
+      "scale": 0.80,
+      "position": { "x": -340, "y": 15 },
+      "anchor": { "x": 1, "y": 0 },
+      "text": "PRESS A / B / + TO SKIP",
+      "layer": 10
+    }
+  ]
+}

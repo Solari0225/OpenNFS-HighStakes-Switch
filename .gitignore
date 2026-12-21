@@ -1,0 +1,27 @@
+# 严禁将直装 NSP、原版游戏镜像/资产、Switch 密钥及构建产物提交到 GitHub！
+*.nsp
+*.xci
+*.nsz
+*.iso
+*.ISO
+*.bin
+*.cue
+prod.keys
+title.keys
+keys.dat
+
+# 用户本地输入与输出目录（保留占位引导文件）
+input/data/
+input/Data/
+input/NFS_4/
+output/*
+!output/.gitkeep
+
+# 本地编译缓存与系统杂项
+build*/
+build-switch-local/
+__pycache__/
+*.pyc
+.DS_Store
+._*
+Thumbs.db
