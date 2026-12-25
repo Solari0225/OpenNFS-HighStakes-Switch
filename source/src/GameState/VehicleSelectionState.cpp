@@ -1,10 +1,14 @@
 #include "VehicleSelectionState.h"
+#include "../Career/CareerManager.h"
 #include "../Loaders/CarLoader.h"
 #include <algorithm>
 #include "../Menu/MenuCatalog.h"
+#include "../Util/Localization.h"
+#include "../UI/UIImage.h"
 #include "../UI/UIShape.h"
 #include "../UI/UIButton.h"
 #include "../Menu/VehiclePerformance.h"
+#include <format>
 
 namespace OpenNFS {
     VehicleSelectionState::VehicleSelectionState(GameContext &context) : m_context(context), m_inputManager(context.window) {}
@@ -59,15 +63,23 @@ namespace OpenNFS {
             auto const &assets = m_versions[m_version];
             m_context.loadedAssets.carTag = assets.tag;
             for (auto const &id : assets.cars) {
-                if (id.empty() || id.starts_with('.') || id.starts_with("traffic") || id == "knoc") continue;
+                if (id.empty() || id.starts_with('.') || id.starts_with("traffic")) continue;
                 auto data = std::make_shared<CarMenuData>(assets.tag, id);
-                if (assets.tag == NFSVersion::NFS_3 || assets.tag == NFSVersion::NFS_4 || assets.tag == NFSVersion::MCO)
-                    data = CarLoader::LoadCarMenuData(assets.tag, id);
+                if (assets.tag == NFSVersion::NFS_3 || assets.tag == NFSVersion::NFS_4 || assets.tag == NFSVersion::MCO) {
+                    if (auto loaded = CarLoader::LoadCarMenuData(assets.tag, id)) {
+                        data = std::move(loaded);
+                    }
+                }
                 if (!data) continue;
                 if (data->carName.empty()) data->carName = id;
                 m_cars.push_back(data);
             }
-            std::sort(m_cars.begin(), m_cars.end(), [](auto const &a, auto const &b) { return a->carName < b->carName; });
+            std::sort(m_cars.begin(), m_cars.end(), [](auto const &a, auto const &b) {
+                int const oa = Loc::CarSortOrder(a->id);
+                int const ob = Loc::CarSortOrder(b->id);
+                if (oa != ob) return oa < ob;
+                return a->id < b->id;
+            });
             for (size_t i = 0; i < m_cars.size(); ++i)
                 if (m_cars[i]->id == m_context.loadedAssets.car) m_selection = i;
             m_loadPending = !m_cars.empty();
@@ -109,16 +121,55 @@ namespace OpenNFS {
     void VehicleSelectionState::RefreshLabels() {
         RefreshPerformance();
         std::vector<std::string> carNames;
-        for (auto const &car : m_cars) carNames.push_back(car->carName);
+        carNames.reserve(m_cars.size());
+        for (auto const &car : m_cars) {
+            carNames.push_back(Loc::CarName(car->id, car->carName));
+        }
+        std::string const activeCarName = m_cars.empty()
+            ? Loc::Tr("No cars available", "暂无可用车辆")
+            : Loc::CarName(m_cars[m_selection]->id, m_cars[m_selection]->carName);
         m_uiManager->SetOptions("carName", std::move(carNames), m_cars.empty() ? -1 : static_cast<int>(m_selection));
         m_uiManager->SetEnabled("carName", m_cars.size() > 1);
-        m_uiManager->SetText("carName", m_cars.empty() ? "No cars available" : m_cars[m_selection]->carName);
+        m_uiManager->SetText("carName", activeCarName);
         if (!m_context.classicMenu && !m_cars.empty()) {
-            auto const &name = m_cars[m_selection]->carName;
-            auto const split = name.find(' ');
-            m_uiManager->SetText("manufacturer", split == std::string::npos ? "" : name.substr(0, split));
-            m_uiManager->SetText("carName", split == std::string::npos ? name : name.substr(split + 1));
+            // 展厅顶部独立显示规范品牌与级别，避免与左侧选车框车名重复；下方刷新原版红蓝性能条
+            std::string const &cid = m_cars[m_selection]->id;
+            m_uiManager->SetText("manufacturer", Loc::CarBrand(cid));
+            auto lookupBase = [&](std::string const &id) -> std::string {
+                if (id == "pcam") return "ccam";
+                if (id == "pcor") return "ccor";
+                if (id == "pbmw") return "bmw5";
+                if (id == "pp91") return "p911";
+                if (id == "pdia") return "ldia";
+                if (id == "peln") return "elni";
+                return id;
+            };
+            bool const isCop = (!cid.empty() && cid[0] == 'p' && cid != "pfir" && cid != "p911");
+            auto const *spec = CareerManager::Get().FindCatalogCar(lookupBase(cid));
+            int spd = spec ? std::min(100, spec->baseSpeed + (isCop ? 6 : 0)) : 75;
+            int acc = spec ? std::min(100, spec->baseAccel + (isCop ? 6 : 0)) : 75;
+            int hnd = spec ? std::min(100, spec->baseHandling + (isCop ? 5 : 0)) : 75;
+            std::string const cls = isCop ? Loc::Tr("INTERCEPTOR PURSUIT", "警用拦截特勤车")
+                : (spec ? std::format("{} {}", Loc::Tr("CLASS", "车辆分级"), CareerManager::ClassLabel(spec->carClass))
+                        : Loc::Tr("CLASS A", "A 级"));
+            m_uiManager->SetText("carClassBadge", std::format("{}   |   {} {}  {} {}  {} {}",
+                cls, Loc::Tr("SPD", "极速"), spd, Loc::Tr("ACC", "加速"), acc, Loc::Tr("HND", "操控"), hnd));
+            auto setBar = [&](char const *id, int score) {
+                if (auto img = std::dynamic_pointer_cast<UIImage>(m_uiManager->GetElementWithID(id))) {
+                    float const frac = std::clamp(static_cast<float>(score) / 100.f, 0.12f, 1.0f);
+                    img->size.x = 144.f * frac;
+                    img->srcUv = {0.f, 0.f, frac, 1.f};
+                    img->visible = !m_showPerformance;
+                }
+            };
+            setBar("statSpdFill", spd);
+            setBar("statAccFill", acc);
+            setBar("statHndFill", hnd);
+            for (char const *id : {"statSpdLbl", "statSpdBg", "statAccLbl", "statAccBg", "statHndLbl", "statHndBg", "carClassBadge"}) {
+                m_uiManager->SetVisible(id, !m_showPerformance);
+            }
         }
+        m_uiManager->SetVisible("version", m_versions.size() > 1);
         m_uiManager->SetText("version", m_versions.empty() ? "No games installed" : std::string(magic_enum::enum_name(m_versions[m_version].tag)));
         m_uiManager->SetText("counter", m_cars.empty() ? "0 / 0" : std::to_string(m_selection + 1) + " / " + std::to_string(m_cars.size()));
         int const colour = m_context.loadedAssets.colour;
@@ -171,6 +222,10 @@ namespace OpenNFS {
             graph->visible = m_showPerformance && !performance.torque.empty();
         }
         m_uiManager->SetText("performanceToggle", m_showPerformance ? "Hide performance" : "Performance");
+        for (char const *id : {"statSpdLbl", "statSpdBg", "statSpdFill", "statAccLbl", "statAccBg", "statAccFill",
+                               "statHndLbl", "statHndBg", "statHndFill", "carClassBadge"}) {
+            m_uiManager->SetVisible(id, !m_showPerformance && !m_cars.empty());
+        }
     }
 
     void VehicleSelectionState::OnUpdate(float deltaTime) {

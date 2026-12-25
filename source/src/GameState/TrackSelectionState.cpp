@@ -2,6 +2,7 @@
 #include "../Menu/MenuCatalog.h"
 #include "../Menu/TrackPreviewCache.h"
 #include "../Scene/NFS4TrackIdentity.h"
+#include "../Util/Localization.h"
 #include <algorithm>
 #include "../UI/UIImage.h"
 
@@ -37,7 +38,8 @@ namespace OpenNFS {
                 Config::get().race.quickRaceLaps = kLapChoices[idx];
                 Config::get().SavePreferences();
             }},
-            {"onTraffic", [this] { Config::get().race.trafficEnabled = (m_uiManager->GetSelection("traffic") == 1); }},
+            {"onTraffic", [this] { Config::get().race.trafficEnabled = (m_uiManager->GetSelection("traffic") == 1); Config::get().SavePreferences(); }},
+            {"onDamage", [this] { Config::get().race.damageEnabled = (m_uiManager->GetSelection("damageEnabled") == 1); Config::get().SavePreferences(); }},
             {"onPhysics", [this] {
                 bool const orig = (m_uiManager->GetSelection("physics") == 1);
                 Config::get().race.preferOriginalPhysics = orig;
@@ -55,7 +57,12 @@ namespace OpenNFS {
         if (!m_versions.empty()) {
             m_tracks = m_versions[m_version].tracks;
             std::erase_if(m_tracks, [](auto const &id) { return id.empty() || id.starts_with('.'); });
-            std::sort(m_tracks.begin(), m_tracks.end());
+            std::sort(m_tracks.begin(), m_tracks.end(), [](std::string const &a, std::string const &b) {
+                int const oa = Loc::TrackSortOrder(a);
+                int const ob = Loc::TrackSortOrder(b);
+                if (oa != ob) return oa < ob;
+                return a < b;
+            });
             m_context.loadedAssets.trackTag = m_versions[m_version].tag;
             for (size_t i = 0; i < m_tracks.size(); ++i)
                 if (m_tracks[i] == m_context.loadedAssets.track) m_selection = i;
@@ -82,7 +89,9 @@ namespace OpenNFS {
         m_uiManager->SetOptions("trackName", std::move(trackNames), available ? static_cast<int>(m_selection) : -1);
         m_uiManager->SetEnabled("trackName", m_tracks.size() > 1);
         m_uiManager->SetText("trackName", name);
+        m_uiManager->SetText("trackBannerTitle", available ? (name + "   ·   " + Loc::Tr("TRACK SCENERY & 3D ROUTE", "赛道风光与 3D 路线")) : "");
         m_uiManager->SetText("version", m_versions.empty() ? "No games installed" : std::string(magic_enum::enum_name(m_versions[m_version].tag)));
+        m_uiManager->SetVisible("version", m_versions.size() > 1);
         m_uiManager->SetText("counter", available ? std::to_string(m_selection + 1) + " / " + std::to_string(m_tracks.size()) : "0 / 0");
         auto const preview = available ? TrackMenuValue(selection.trackTag, selection.track, "preview") : "";
         bool hasSlidePreview = false;
@@ -146,6 +155,7 @@ namespace OpenNFS {
         m_uiManager->SetOptions("weather", {"Weather: Off", "Weather: On"}, Config::get().race.raceWeather ? 1 : 0);
         m_uiManager->SetOptions("night", {"Time: Day", "Time: Night"}, Config::get().race.raceNight ? 1 : 0);
         m_uiManager->SetOptions("traffic", {"Traffic: Off", "Traffic: On"}, Config::get().race.trafficEnabled ? 1 : 0);
+        m_uiManager->SetOptions("damageEnabled", {"Damage: Off", "Damage: On"}, Config::get().race.damageEnabled ? 1 : 0);
         Config::get().race.ResolvePhysics(selection.carTag, selection.trackTag);
         m_uiManager->SetOptions("physics", {"Physics: Bullet", "Physics: High Stakes"},
                                 Config::get().race.physicsModel != PhysicsModel::BULLET ? 1 : 0);

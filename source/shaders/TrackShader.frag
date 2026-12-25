@@ -10,6 +10,7 @@ in vec3 surfaceNormal;
 // CSM inputs
 in vec3 fragPosWorldSpace;
 in float clipSpaceZ;
+in float vFogAmount;
 
 // Ouput data
 out vec4 color;
@@ -113,7 +114,7 @@ vec3 HeadlightContribution(vec3 unitNormal, vec3 viewDir, float wetness, out vec
     vec3 spotlightContribution = vec3(0.0);
     float upMask = smoothstep(0.55, 0.92, unitNormal.y);
     for (int i = 0; i < activeSpotlightCount; ++i) {
-        if (length(spotlightColour[i]) < 0.001)
+        if (dot(spotlightColour[i], spotlightColour[i]) < 0.000001)
             continue;
         vec3 toSpotlight = spotlightPosition[i] - fragPosWorldSpace;
         float distSq = dot(toSpotlight, toSpotlight);
@@ -122,7 +123,8 @@ vec3 HeadlightContribution(vec3 unitNormal, vec3 viewDir, float wetness, out vec
         float distance = sqrt(distSq);
         vec3 lightDir = toSpotlight / max(distance, 0.001);
 
-        float theta = dot(lightDir, normalize(-spotlightDirection[i]));
+        // spotlightDirection 已在 CPU 端预归一化，消除每像素每灯一次 rsqrt
+        float theta = dot(lightDir, -spotlightDirection[i]);
         float epsilon = max(spotlightInnerCutOff[i] - spotlightOuterCutOff[i], 0.01);
         float intensity = smoothstep(0.0, 1.0, clamp((theta - spotlightOuterCutOff[i]) / epsilon, 0.0, 1.0));
         if (intensity <= 0.001) continue;
@@ -152,9 +154,7 @@ void main(){
     if (additiveGeometry) {
         // Light shafts retain authored colour without direct lighting or
         // shadows. Black contributes no light and never occludes the scene.
-        vec3 emission = texColour.rgb * nfsDataOut.rgb;
-        // Additive surfaces fade into fog without adding the fog colour again.
-        emission = ApplyTrackFog(emission, clipSpaceZ) - ApplyTrackFog(vec3(0), clipSpaceZ);
+        vec3 emission = texColour.rgb * nfsDataOut.rgb * (1.0 - vFogAmount);
         color = vec4(emission, texColour.a * nfsDataOut.a);
         return;
     }
@@ -166,95 +166,108 @@ void main(){
         discard;
     }
 
-    vec3 unitNormal = normalize(surfaceNormal);
-    vec3 unitVectorToCamera = normalize(cameraPosition - fragPosWorldSpace);
-
-    // 1. 近中距非对称程序化微观材质细节（柔和无斜纹，40m 外平滑淡出杜绝远景闪烁）
-    float detailFade = 1.0 - smoothstep(12.0, 40.0, clipSpaceZ);
-    if (detailFade > 0.01) {
-        float g1 = sin(fragPosWorldSpace.x * 9.73 + fragPosWorldSpace.z * 14.21);
-        float g2 = sin(fragPosWorldSpace.x * 21.37 - fragPosWorldSpace.z * 16.83 + g1 * 1.3);
-        float microGrain = (g1 * 0.45 + g2 * 0.55) * 0.026 * detailFade;
-        nfsColor.rgb *= (1.0 + microGrain);
-    }
-
-    // 2. 路面/地表动态湿滑光泽与天空菲涅尔反射（零 pow 极速菲涅尔近似，雨夜尤为惊艳）
-    float upMask = smoothstep(0.58, 0.94, unitNormal.y);
-    float fresnelBase = 1.0 - max(dot(unitNormal, unitVectorToCamera), 0.0);
-    float f2 = fresnelBase * fresnelBase;
-    float roadFresnel = f2 * fresnelBase * (0.60 + 0.40 * fresnelBase);
-    vec3 wetSkyGlow = vec3(0.0);
-    if (roadWetness > 0.08 && upMask > 0.05) {
-        vec3 skyTint = isNight ? vec3(0.18, 0.27, 0.46) : mix(vec3(0.55, 0.62, 0.74), fogColour * 1.15, fogEnabled ? 0.55 : 0.0);
-        // 用 texColour 亮度做微变调制，让雨地水洼呈现出自然明暗斑驳质感
-        float puddleMod = 0.62 + 0.58 * clamp(dot(texColour.rgb, vec3(0.3, 0.5, 0.2)), 0.0, 1.0);
-        wetSkyGlow = skyTint * roadFresnel * roadWetness * upMask * puddleMod * (isNight ? 0.36 : 0.42);
-    }
-
-    vec3 headWetSpec = vec3(0.0);
-    vec3 headlights = HeadlightContribution(unitNormal, unitVectorToCamera, roadWetness, headWetSpec);
-
     if (useClassic || glide3dfx) {
-        // 3dfx Glide HD：保留原版顶点烘焙光照 + 温暖强车灯 + 湿滑路面微光泽与车灯倒影
-        vec3 lit = nfsColor.rgb * 1.10
-                 + texColour.rgb * headlights * 1.48
-                 + wetSkyGlow * 0.65
-                 + headWetSpec * 0.85;
+        // 3dfx Glide HD：晴天无大灯时零 normalize/零 SFU 极速通道；雨夜或开大灯时自动激活湿滑反射与温暖卤素车灯
+        vec3 lit = nfsColor.rgb * 1.10;
+        if (roadWetness > 0.20 || activeSpotlightCount > 0) {
+            vec3 unitNormal = normalize(surfaceNormal);
+            vec3 unitVectorToCamera = normalize(cameraPosition - fragPosWorldSpace);
+            vec3 headWetSpec = vec3(0.0);
+            vec3 headlights = HeadlightContribution(unitNormal, unitVectorToCamera, roadWetness, headWetSpec);
+            vec3 wetSkyGlow = vec3(0.0);
+            if (roadWetness > 0.20) {
+                float upMask = smoothstep(0.58, 0.94, unitNormal.y);
+                if (upMask > 0.05) {
+                    float fresnelBase = 1.0 - max(dot(unitNormal, unitVectorToCamera), 0.0);
+                    float f2 = fresnelBase * fresnelBase;
+                    float roadFresnel = f2 * fresnelBase * (0.60 + 0.40 * fresnelBase);
+                    vec3 skyTint = isNight ? vec3(0.18, 0.27, 0.46) : mix(vec3(0.55, 0.62, 0.74), fogColour * 1.15, fogEnabled ? 0.55 : 0.0);
+                    float puddleMod = 0.62 + 0.58 * clamp(dot(texColour.rgb, vec3(0.3, 0.5, 0.2)), 0.0, 1.0);
+                    wetSkyGlow = skyTint * roadFresnel * roadWetness * upMask * puddleMod * (isNight ? 0.36 : 0.42);
+                }
+            }
+            lit += texColour.rgb * headlights * 1.48 + wetSkyGlow * 0.65 + headWetSpec * 0.85;
+        }
         color = vec4(lit, 1.0);
     } else {
-        // Modern 3D：基于屏幕导数的零成本隐式微凹凸浮雕 + 半球天光补光 + 湿滑镜面高光
-        float texLuma = dot(texColour.rgb, vec3(0.299, 0.587, 0.114));
-        vec3 bumpNormal = unitNormal;
-        if (detailFade > 0.02) {
-            vec3 dPdx = dFdx(fragPosWorldSpace);
-            vec3 dPdy = dFdy(fragPosWorldSpace);
-            float dLdx = dFdx(texLuma);
-            float dLdy = dFdy(texLuma);
-            vec3 grad = normalize(cross(dPdy, unitNormal) * dLdx + cross(unitNormal, dPdx) * dLdy + vec3(0.0001));
-            bumpNormal = normalize(unitNormal - grad * (0.14 * detailFade));
+        vec3 unitNormal = normalize(surfaceNormal);
+        vec3 unitVectorToCamera = normalize(cameraPosition - fragPosWorldSpace);
+
+        // 1. 近中距零 sin 程序化微颗粒（纯 FMA，40m 外平滑淡出）
+        float detailFade = 1.0 - smoothstep(12.0, 40.0, clipSpaceZ);
+        if (detailFade > 0.01) {
+            vec2 gp = fract(fragPosWorldSpace.xz * vec2(1.55, 2.27));
+            float tri = abs(gp.x - 0.5) + abs(gp.y - 0.5) - 0.5;
+            nfsColor.rgb *= (1.0 + tri * 0.036 * detailFade);
         }
 
+        // 2. 路面/地表动态湿滑光泽与天空菲涅尔反射
+        float upMask = smoothstep(0.58, 0.94, unitNormal.y);
+        vec3 wetSkyGlow = vec3(0.0);
+        if (roadWetness > 0.08 && upMask > 0.05) {
+            float fresnelBase = 1.0 - max(dot(unitNormal, unitVectorToCamera), 0.0);
+            float f2 = fresnelBase * fresnelBase;
+            float roadFresnel = f2 * fresnelBase * (0.60 + 0.40 * fresnelBase);
+            vec3 skyTint = isNight ? vec3(0.18, 0.27, 0.46) : mix(vec3(0.55, 0.62, 0.74), fogColour * 1.15, fogEnabled ? 0.55 : 0.0);
+            float puddleMod = 0.62 + 0.58 * clamp(dot(texColour.rgb, vec3(0.3, 0.5, 0.2)), 0.0, 1.0);
+            wetSkyGlow = skyTint * roadFresnel * roadWetness * upMask * puddleMod * (isNight ? 0.36 : 0.42);
+        }
+
+        vec3 headWetSpec = vec3(0.0);
+        vec3 headlights = HeadlightContribution(unitNormal, unitVectorToCamera, roadWetness, headWetSpec);
+
+        // 镂空赛道片元（树叶/围栏/指示牌）：去除每像素 dFdx/dFdy 导数叉乘，主太阳光独立零 sqrt 快速路径
         vec3 totalDiffuse = vec3(0.0);
         vec3 totalSpecular = vec3(0.0);
         float shadow = useShadows ? ShadowCalculationWithBlending(fragPosWorldSpace, clipSpaceZ) : 0.0;
-        float effReflectivity = reflectivity + roadWetness * upMask * 0.38;
+        float effReflectivity = reflectivity + roadWetness * upMask * 0.34;
         float effDamper = mix(shineDamper, 44.0, roadWetness * upMask);
+        float specBlend = clamp((effDamper - 8.0) / 36.0, 0.0, 1.0);
 
-        for (int i = 0; i < activeLightCount; ++i) {
-            if (length(lightColour[i].rgb) < 0.001) continue;
-            vec3 toLightVector = i == 0 ? lightPosition[i] : lightPosition[i] - fragPosWorldSpace;
-            float distSq = dot(toLightVector, toLightVector);
-            if (i > 0 && distSq > 6400.0) continue; // 80m 外点光源早退，守护 60 FPS
-            float distance = sqrt(max(distSq, 0.0001));
-            float attenFactor = i == 0 ? 1.0 : max(0.001, attenuation[i].x + attenuation[i].y * distance + attenuation[i].z * distSq);
-            float visibility = i == 0 ? 1.0 - shadow : 1.0;
-            vec3 unitLightVector = toLightVector / distance;
-            // Diffuse + 极速 Blinn-Phong Specular（背面跳过高光，零 pow 累乘守护 1080p 60 FPS）
-            float brightness = max(dot(bumpNormal, unitLightVector), 0.0);
-            if (brightness <= 0.001) continue;
-            vec3 energy = (visibility * lightColour[i].xyz) / attenFactor;
-            totalDiffuse += brightness * energy;
-            if (effReflectivity > 0.005) {
-                vec3 halfVec = normalize(unitLightVector + unitVectorToCamera);
-                float ndh = max(dot(bumpNormal, halfVec), 0.0);
-                float s2 = ndh * ndh;
-                float s4 = s2 * s2;
-                float s8 = s4 * s4;
-                float s16 = s8 * s8;
-                float spec = mix(s8, s16 * s8, clamp((effDamper - 8.0) / 36.0, 0.0, 1.0));
-                totalSpecular += spec * effReflectivity * energy;
+        bool hasSun = activeLightCount > 0 && dot(lightColour[0].rgb, lightColour[0].rgb) > 0.000001;
+        if (hasSun) {
+            vec3 sunDir = lightPosition[0];
+            float brightness = max(dot(unitNormal, sunDir), 0.0);
+            if (brightness > 0.001) {
+                vec3 sunEnergy = (1.0 - shadow) * lightColour[0].xyz;
+                totalDiffuse += brightness * sunEnergy;
+                if (effReflectivity > 0.005) {
+                    vec3 halfVec = normalize(sunDir + unitVectorToCamera);
+                    float ndh = max(dot(unitNormal, halfVec), 0.0);
+                    float s2 = ndh * ndh;
+                    float s4 = s2 * s2;
+                    float s8 = s4 * s4;
+                    float s16 = s8 * s8;
+                    float spec = mix(s8, s16 * s8, specBlend);
+                    totalSpecular += spec * effReflectivity * sunEnergy;
+                }
             }
         }
-        // 半球天光微补光，增强山体、建筑与路肩立体纵深感
-        vec3 hemiTint = mix(vec3(0.92, 0.91, 0.90), isNight ? vec3(0.86, 0.93, 1.08) : vec3(1.04, 1.03, 1.00), clamp(bumpNormal.y * 0.5 + 0.5, 0.0, 1.0));
-        float bakedFill = length(lightColour[0].rgb) > 0.001 ? 0.74 : 0.98;
+
+        for (int i = 1; i < activeLightCount; ++i) {
+            vec3 toLightVector = lightPosition[i] - fragPosWorldSpace;
+            float distSq = dot(toLightVector, toLightVector);
+            if (distSq > 3025.0) continue; // 55m 外点光源早退
+            float invDist = inversesqrt(max(distSq, 0.0001));
+            float distance = distSq * invDist;
+            vec3 unitLightVector = toLightVector * invDist;
+            float brightness = max(dot(unitNormal, unitLightVector), 0.0);
+            if (brightness <= 0.001) continue;
+            float attenFactor = max(0.001, attenuation[i].x + attenuation[i].y * distance + attenuation[i].z * distSq);
+            totalDiffuse += brightness * (lightColour[i].xyz / attenFactor);
+        }
+
+        vec3 hemiTint = mix(isNight ? vec3(0.84, 0.88, 0.96) : vec3(0.89, 0.91, 0.95),
+                            isNight ? vec3(0.86, 0.94, 1.10) : vec3(1.06, 1.04, 1.00),
+                            clamp(unitNormal.y * 0.5 + 0.5, 0.0, 1.0));
+        float bakedFill = hasSun ? 0.72 : 0.98;
         vec3 lighting = nfsColor.rgb * hemiTint * (bakedFill + totalDiffuse)
                       + totalSpecular
-                      + headlights * texColour.rgb * 1.35
+                      + headlights * texColour.rgb * 1.38
                       + wetSkyGlow
                       + headWetSpec;
         color = vec4(lighting, 1.0);
     }
-    color.rgb = ApplyTrackFog(color.rgb, clipSpaceZ);
+    color.rgb = mix(color.rgb, fogColour, vFogAmount);
     color.rgb = Apply3dfxTone(color.rgb, gl_FragCoord.xy);
 }

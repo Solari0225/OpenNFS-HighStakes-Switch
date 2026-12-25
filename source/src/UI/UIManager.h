@@ -51,6 +51,8 @@ namespace OpenNFS {
         bool m_mouseHeld{true};
         bool m_upHeld{true}, m_downHeld{true}, m_enterHeld{true}, m_escapeHeld{true};
         bool m_leftHeld{true}, m_rightHeld{true};
+        double m_navRepeatNextTime{0.0};
+        int m_navRepeatDir{0};
         bool m_backRequested{false};
         int m_focus{-1};
         std::string m_layoutPath;

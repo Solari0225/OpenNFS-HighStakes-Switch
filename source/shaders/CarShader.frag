@@ -10,6 +10,7 @@ in vec3 toCameraVector;
 // CSM inputs
 in vec3 fragPosWorldSpace;
 in float clipSpaceZ;
+in float vFogAmount;
 
 flat in uint texIndex;
 flat in uint polyFlag;
@@ -152,53 +153,88 @@ void main(){
     vec3 unitNormal = normalize(surfaceNormal);
     vec3 unitVectorToCamera = normalize(toCameraVector);
 
-    // 逐像素球面环境映射（Per-Pixel Spherical EnvMap），低多边形车顶与机盖反光丝滑无折痕
-    vec3 envRefl = reflect(-unitVectorToCamera, unitNormal);
-    float envM = 2.0 * sqrt(max(envRefl.x * envRefl.x + envRefl.y * envRefl.y + (envRefl.z + 1.0) * (envRefl.z + 1.0), 0.0001));
-    vec2 pixelEnvUV = clamp(envRefl.xy / envM + 0.5, 0.002, 0.998);
-    vec4 envTexColor = texture(envMapTextureSampler, pixelEnvUV).rgba;
-
     float nDotV = max(dot(unitNormal, unitVectorToCamera), 0.0);
     // 物理 Schlick 菲涅尔清漆反光系数（零 pow 极速展开）：正面通透显本漆，侧掠角展现强烈镜面环境反射
     float f1 = 1.0 - nDotV;
     float f2 = f1 * f1;
     float fresnel = 0.08 + 0.92 * (f2 * f1 * (0.4 + 0.6 * f1));
 
+    // 远距 LOD（> 45m 远车免逐像素球面反射 sqrt 与环境图采样，14 车同屏大幅省 GPU 且近中景 100% 满画质）
+    bool highDetailCar = showroom || (clipSpaceZ < 45.0);
+    vec3 envSample;
+    if (highDetailCar) {
+        vec3 envRefl = reflect(-unitVectorToCamera, unitNormal);
+        float envInvM = 0.5 * inversesqrt(max(envRefl.x * envRefl.x + envRefl.y * envRefl.y + (envRefl.z + 1.0) * (envRefl.z + 1.0), 0.0001));
+        vec2 pixelEnvUV = clamp(envRefl.xy * envInvM + 0.5, 0.002, 0.998);
+        envSample = texture(envMapTextureSampler, pixelEnvUV).rgb;
+    } else {
+        envSample = isNight ? vec3(0.16, 0.22, 0.36) : vec3(0.62, 0.70, 0.82);
+    }
+
     vec3 totalDiffuse = vec3(0.0);
     vec3 totalSpecular = vec3(0.0);
     vec3 clearcoatSpec = vec3(0.0);
 
     float shadow = (showroom || !useShadows) ? 0.0 : ShadowCalculationWithBlending(fragPosWorldSpace, clipSpaceZ);
-    for (int i = 0; i < activeLightCount; ++i) {
-        if (length(lightColour[i].rgb) < 0.001) continue;
-        float distance = length(toLightVector[i]);
-        float attenFactor = i == 0 && !showroom ? 1.0 : max(0.001, attenuation[i].x + attenuation[i].y * distance + attenuation[i].z * distance * distance);
-        float visibility = i == 0 ? 1.0 - shadow : 1.0;
-        vec3 unitLightVector = normalize(toLightVector[i]);
-        // 柔和半兰伯特包裹漫反射（保留车体曲线明暗过渡，不死黑）
+    float baseRefl = showroom ? max(reflectivity, 0.65) : reflectivity;
+    float damperMix = clamp((shineDamper - 16.0) / 24.0, 0.0, 1.0);
+
+    // 0 号主光（太阳/展厅主灯）：完整双层清漆 96 次幂镜面高光
+    if (activeLightCount > 0 && dot(lightColour[0].rgb, lightColour[0].rgb) > 0.000001) {
+        vec3 lightVec = toLightVector[0];
+        float distSq = dot(lightVec, lightVec);
+        float invDist = inversesqrt(max(distSq, 0.000001));
+        vec3 unitLightVector = lightVec * invDist;
+        float attenFactor = showroom ? max(0.001, attenuation[0].x + attenuation[0].y * (distSq * invDist) + attenuation[0].z * distSq) : 1.0;
         float nDotL = dot(unitNormal, unitLightVector);
         float diffuseFactor = showroom ? max(nDotL, 0.0) : max(nDotL * 0.82 + 0.18, 0.0);
-        // Blinn-Phong 半程向量双层清漆高光（精确 96 次幂纯乘法累乘，零超越函数）
-        vec3 halfVec = normalize(unitLightVector + unitVectorToCamera);
-        float nDotH = max(dot(unitNormal, halfVec), 0.0);
-        float h2 = nDotH * nDotH;
-        float h4 = h2 * h2;
-        float h8 = h4 * h4;
-        float h16 = h8 * h8;
-        float h32 = h16 * h16;
-        float baseSpec = showroom ? (h32 * h4) : mix(h16, h32, clamp((shineDamper - 16.0) / 24.0, 0.0, 1.0));
-        float coatSpec = h32 * h32 * h32; // 精确等效 pow(nDotH, 96.0)
-        vec3 lightEnergy = (visibility * lightColour[i].xyz) / attenFactor;
+        vec3 lightEnergy = ((1.0 - shadow) * lightColour[0].xyz) / attenFactor;
         totalDiffuse += diffuseFactor * lightEnergy;
-        totalSpecular += baseSpec * (showroom ? max(reflectivity, 0.65) : reflectivity) * lightEnergy;
-        clearcoatSpec += coatSpec * lightEnergy;
+        if (nDotL > -0.15) {
+            vec3 halfVec = normalize(unitLightVector + unitVectorToCamera);
+            float nDotH = max(dot(unitNormal, halfVec), 0.0);
+            float h2 = nDotH * nDotH;
+            float h4 = h2 * h2;
+            float h8 = h4 * h4;
+            float h16 = h8 * h8;
+            float h32 = h16 * h16;
+            float baseSpec = showroom ? (h32 * h4) : mix(h16, h32, damperMix);
+            totalSpecular += baseSpec * baseRefl * lightEnergy;
+            if (highDetailCar) {
+                clearcoatSpec += (h32 * h32 * h32) * lightEnergy;
+            }
+        }
+    }
+
+    // 次要点光源（附近路灯/红蓝警灯/展厅补光）：42m 外早退，省去双层 96 次幂 ALU
+    for (int i = 1; i < activeLightCount; ++i) {
+        if (dot(lightColour[i].rgb, lightColour[i].rgb) < 0.000001) continue;
+        float distSq = dot(toLightVector[i], toLightVector[i]);
+        if (!showroom && distSq > 1764.0) continue; // 42m 早退
+        float invDist = inversesqrt(max(distSq, 0.000001));
+        float distance = distSq * invDist;
+        float attenFactor = max(0.001, attenuation[i].x + attenuation[i].y * distance + attenuation[i].z * distSq);
+        vec3 unitLightVector = toLightVector[i] * invDist;
+        float nDotL = dot(unitNormal, unitLightVector);
+        float diffuseFactor = showroom ? max(nDotL, 0.0) : max(nDotL * 0.82 + 0.18, 0.0);
+        vec3 lightEnergy = lightColour[i].xyz / attenFactor;
+        totalDiffuse += diffuseFactor * lightEnergy;
+        if (highDetailCar && nDotL > 0.0) {
+            vec3 halfVec = normalize(unitLightVector + unitVectorToCamera);
+            float nDotH = max(dot(unitNormal, halfVec), 0.0);
+            float h2 = nDotH * nDotH;
+            float h4 = h2 * h2;
+            float h8 = h4 * h4;
+            float h16 = h8 * h8;
+            totalSpecular += h16 * baseRefl * lightEnergy;
+        }
     }
 
     if (showroom) {
         // 展厅演播室级双层清漆高光与精准菲涅尔反射，让选车界面车身通透炫目
         vec3 hemiStudio = mix(vec3(0.20, 0.22, 0.26), vec3(0.42, 0.46, 0.54), unitNormal.y * 0.5 + 0.5);
         vec3 studioDiffuse = min(hemiStudio + totalDiffuse * 0.85, vec3(1.45));
-        vec3 studioEnv = envReflectivity * envTexColor.rgb * (0.28 + 0.58 * fresnel);
+        vec3 studioEnv = envReflectivity * envSample * (0.28 + 0.58 * fresnel);
         vec3 lit = studioDiffuse * carTexColor.rgb + totalSpecular * 0.95 + clearcoatSpec * 0.45 + studioEnv;
         color = vec4(lit / (vec3(1.0) + lit * 0.32), 1.0);
         return;
@@ -206,30 +242,30 @@ void main(){
 
     // 半球天空/路面环境补光（朝天受柔和天光，朝地受暖灰地面微反射，彻底消灭车身暗面死黑）
     float hemiMix = clamp(unitNormal.y * 0.5 + 0.5, 0.0, 1.0);
-    bool hasSun = length(lightColour[0].rgb) > 0.001;
-    vec3 skyFill = isNight ? vec3(0.16, 0.21, 0.34) : (hasSun ? vec3(0.46, 0.50, 0.58) : vec3(0.36, 0.39, 0.45));
-    vec3 gndFill = isNight ? vec3(0.08, 0.09, 0.12) : vec3(0.18, 0.17, 0.16);
+    bool hasSun = activeLightCount > 0 && dot(lightColour[0].rgb, lightColour[0].rgb) > 0.000001;
+    vec3 skyFill = isNight ? vec3(0.16, 0.21, 0.34) : (hasSun ? vec3(0.46, 0.51, 0.60) : vec3(0.36, 0.39, 0.45));
+    vec3 gndFill = isNight ? vec3(0.08, 0.09, 0.12) : vec3(0.17, 0.16, 0.15);
     vec3 hemiAmbient = mix(gndFill, skyFill, hemiMix);
-    float envGain = max(envReflectivity, 0.18);
+    float envGain = max(envReflectivity, 0.20);
 
     if (glide3dfx) {
         // 3dfx Glide HD：招牌晶莹高反光清漆 + 温暖通透色阶 + Voodoo2 查表雾
-        vec3 envTerm = envGain * envTexColor.rgb * (0.34 + 0.62 * fresnel) * (isNight ? 0.65 : 1.05);
+        vec3 envTerm = envGain * envSample * (0.34 + 0.62 * fresnel) * (isNight ? 0.65 : 1.05);
         vec3 lighting = (hemiAmbient * 0.92 + totalDiffuse * 1.12) * carTexColor.rgb
                       + totalSpecular * 1.15
                       + clearcoatSpec * 0.42 * envGain
                       + envTerm;
         color = vec4(lighting, 1.0);
     } else {
-        // Modern 3D：物理级双层清漆 + 强菲涅尔天空镜面反射 + ACES 电影色调
-        vec3 skyRim = (isNight ? vec3(0.24, 0.34, 0.56) : vec3(0.62, 0.72, 0.88)) * fresnel * 0.22 * envGain;
-        vec3 envTerm = envGain * envTexColor.rgb * (0.24 + 0.78 * fresnel) * (isNight ? 0.58 : 1.0) + skyRim;
-        vec3 lighting = (hemiAmbient * 0.85 + totalDiffuse * 1.05) * carTexColor.rgb
-                      + totalSpecular * 0.95
-                      + clearcoatSpec * (0.58 + 0.35 * roadWetness) * envGain
+        // Modern 3D：物理级双层清漆 + 强菲涅尔天空镜面反射 + 车身天光轮廓勾边
+        vec3 skyRim = (isNight ? vec3(0.26, 0.36, 0.60) : vec3(0.68, 0.78, 0.94)) * fresnel * 0.26 * envGain;
+        vec3 envTerm = envGain * envSample * (0.26 + 0.82 * fresnel) * (isNight ? 0.60 : 1.04) + skyRim;
+        vec3 lighting = (hemiAmbient * 0.84 + totalDiffuse * 1.06) * carTexColor.rgb
+                      + totalSpecular * 0.98
+                      + clearcoatSpec * (0.64 + 0.35 * roadWetness) * envGain
                       + envTerm;
         color = vec4(lighting, 1.0);
     }
-    color.rgb = ApplyTrackFog(color.rgb, clipSpaceZ);
+    color.rgb = mix(color.rgb, fogColour, vFogAmount);
     color.rgb = Apply3dfxTone(color.rgb, gl_FragCoord.xy);
 }

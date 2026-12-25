@@ -65,8 +65,23 @@ namespace OpenNFS {
         NFS4::AnimatedScenery m_nfs4Scenery;
         std::vector<std::vector<std::shared_ptr<Entity>>> m_nfs4AnimatedEntities;
         std::unordered_map<unsigned, std::shared_ptr<Entity>> m_nfs4Props;
+        // 预缓存真正需要每帧更新（动态/动画/贴图动画）的赛道实体，避免每帧空转遍历近千个静态合批实体
+        std::vector<std::shared_ptr<Entity>> m_dynamicTrackEntities;
+        std::vector<std::shared_ptr<Entity>> m_animatedTrackEntities;
+        std::vector<std::shared_ptr<Entity>> m_texAnimTrackEntities;
+        struct BrokenPropBody {
+            std::shared_ptr<Entity> entity;
+            glm::vec3 pos{};
+            glm::vec3 vel{};
+            glm::quat orient{1.f, 0.f, 0.f, 0.f};
+            glm::vec3 angVel{};
+            float groundY{0.f};
+            float remaining{0.f};
+        };
+        std::vector<BrokenPropBody> m_activeBrokenProps;
         double m_scenerySeconds{};
         void UpdateNFS4SceneryModels();
+        void StepBrokenProps(float deltaTime);
         void StepScenery(float deltaTime);
         // Contact-enabled kinematic shapes let lightweight props react to cars
         // whose original solver owns their motion (and disables Bullet response).

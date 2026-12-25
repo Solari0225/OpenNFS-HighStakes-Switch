@@ -49,29 +49,7 @@ namespace OpenNFS {
                                std::vector<LibOpenNFS::BaseLight const *> const &lights, ParamData const &userParams,
                                GLuint const depthTextureID, float const ambientFactor, FogParameters const &fog,
                                std::vector<Track::StaticBatch> const *staticBatches, bool const isMirror) {
-        m_trackShader.use();
-        m_trackShader.loadFog(fog);
-        // This shader state doesn't change during a track renderpass
-        m_trackShader.setClassic(userParams.useClassicGraphics);
-        m_trackShader.loadProjectionViewMatrices(camera.projectionMatrix, camera.viewMatrix);
-        m_trackShader.loadCameraPosition(camera.position);
-        m_trackShader.loadSpecular(userParams.trackSpecDamper, userParams.trackSpecReflectivity);
-        m_trackShader.bindTextureArray(trackTextureArrayID);
-        m_trackShader.loadAmbientFactor(ambientFactor);
-        if (!userParams.useClassicGraphics) {
-#ifdef __SWITCH__
-            if (isMirror && lights.size() > 4) {
-                std::vector<LibOpenNFS::BaseLight const *> mirrorLights(lights.begin(), lights.begin() + 4);
-                m_trackShader.loadLights(mirrorLights);
-            } else {
-                m_trackShader.loadLights(lights);
-            }
-#else
-            m_trackShader.loadLights(lights);
-#endif
-        }
-
-        // Collect all active spotlights from all racers
+        // Collect all active spotlights from all racers once per pass
         glm::vec3 const camForward{-camera.viewMatrix[0][2], -camera.viewMatrix[1][2], -camera.viewMatrix[2][2]};
         std::vector<Spotlight> activeSpotlights;
         activeSpotlights.reserve(racers.size() * 2);
@@ -93,57 +71,134 @@ namespace OpenNFS {
             });
         }
 #ifdef __SWITCH__
-        // Switch 端裁剪最近聚光灯数量（主视口 6 盏，后视镜 2 盏），确保夜雨全开大灯稳锁 60 FPS
-        size_t const maxSpots = isMirror ? 2u : 6u;
+        // Switch 端主视口保留最近 4 盏大灯，后视镜小窗跳过逐像素聚光循环削平每 4 帧尖峰
+        size_t const maxSpots = isMirror ? 0u : 4u;
         if (activeSpotlights.size() > maxSpots) {
             activeSpotlights.resize(maxSpots);
         }
 #endif
-        m_trackShader.loadSpotlights(activeSpotlights);
 
         // Global Light is always 0th index
         auto const globalLight{dynamic_cast<GlobalLight const *>(lights.at(0))};
         CHECK_F(globalLight->type == LibOpenNFS::LightType::GLOBAL_LIGHT, "Light 0 is not GLOBAL_LIGHT");
 
-        // Load CSM data for shadows only when dynamic shadows are active
         bool const enableShadows = !userParams.useClassicGraphics && depthTextureID != 0;
-        m_trackShader.setUseShadows(enableShadows);
-        if (enableShadows) {
-            m_trackShader.loadCascadeData(globalLight->cascadeData);
-            m_trackShader.loadShadowMapTextureArray(depthTextureID);
-        }
 
-        m_trackShader.setAdditive(false);
-
-        // 1. 高速绘制空间分块合批的静态赛道几何（严格视锥剔除，仅保护相机极近 85m 防边缘闪烁）
-        glDisable(GL_BLEND);
+        // 视锥剔除静态赛道批次，拆分纯不透明批次（Early-Z 近→远排序）与镂空批次
+        struct OrderedBatch {
+            Track::StaticBatch const *batch;
+            float dist;
+        };
+        std::vector<OrderedBatch> opaqueBatches;
+        std::vector<Track::StaticBatch const *> cutoutBatches;
         if (staticBatches && !staticBatches->empty()) {
-            glm::mat4 const identity(1.0f);
-            m_trackShader.loadTransformMatrix(identity);
+            opaqueBatches.reserve(staticBatches->size());
+            cutoutBatches.reserve(staticBatches->size() / 2 + 1);
+#ifdef __SWITCH__
+            constexpr float kForceKeepDist = 60.0f;
+            float const maxDist = isMirror ? 115.0f : 580.0f;
+            float const maxCutoutDist = isMirror ? 72.0f : 360.0f;
+#else
             constexpr float kForceKeepDist = 85.0f;
             float const maxDist = isMirror ? 220.0f : 1100.0f;
+            float const maxCutoutDist = maxDist;
+#endif
             for (auto const &batch : *staticBatches) {
                 if (!batch.vao || batch.vertexCount <= 0) continue;
                 float const dist = glm::distance(camera.position, batch.center) - batch.radius;
-                if (dist > maxDist) continue;
+                if (dist > (batch.hasCutout ? maxCutoutDist : maxDist)) continue;
                 if (dist > kForceKeepDist && !camera.viewFrustum.CheckIntersection(batch.bounds)) {
                     continue;
                 }
-                glBindVertexArray(batch.vao);
-                glDrawArrays(GL_TRIANGLES, 0, batch.vertexCount);
+                if (batch.hasCutout) {
+                    cutoutBatches.push_back(&batch);
+                } else {
+                    opaqueBatches.push_back({&batch, dist});
+                }
             }
-            glBindVertexArray(0);
+            if (opaqueBatches.size() > 1) {
+                std::sort(opaqueBatches.begin(), opaqueBatches.end(),
+                          [](OrderedBatch const &a, OrderedBatch const &b) { return a.dist < b.dist; });
+            }
         }
 
-        // 2. 绘制动态、动画与未合批实体
+        bool hasDynamicOpaque = false;
         for (auto const &entity : visibleEntities) {
-            if (entity->Batched() || entity->Blend() != LibOpenNFS::TrackBlend::Opaque)
-                continue;
-            m_trackShader.loadTransformMatrix(entity->Model().ModelMatrix);
-            entity->Model().Render();
+            if (!entity->Batched() && entity->Blend() == LibOpenNFS::TrackBlend::Opaque) {
+                hasDynamicOpaque = true;
+                break;
+            }
         }
+
+        auto setupShader = [&](TrackShader const &shader) {
+            shader.use();
+            shader.loadFog(fog);
+            shader.setClassic(userParams.useClassicGraphics);
+            shader.loadProjectionViewMatrices(camera.projectionMatrix, camera.viewMatrix);
+            shader.loadCameraPosition(camera.position);
+            shader.loadSpecular(userParams.trackSpecDamper, userParams.trackSpecReflectivity);
+            shader.bindTextureArray(trackTextureArrayID);
+            shader.loadAmbientFactor(ambientFactor);
+            if (!userParams.useClassicGraphics) {
+#ifdef __SWITCH__
+                if (isMirror && !lights.empty()) {
+                    std::vector<LibOpenNFS::BaseLight const *> mirrorLights{lights.front()};
+                    shader.loadLights(mirrorLights);
+                } else {
+                    shader.loadLights(lights);
+                }
+#else
+                shader.loadLights(lights);
+#endif
+            }
+            shader.loadSpotlights(activeSpotlights);
+            shader.setUseShadows(enableShadows);
+            if (enableShadows) {
+                shader.loadCascadeData(globalLight->cascadeData);
+                shader.loadShadowMapTextureArray(depthTextureID);
+            }
+            shader.setAdditive(false);
+        };
+
+        glDisable(GL_BLEND);
+        glm::mat4 const identity(1.0f);
+
+        // 1. 纯不透明静态赛道批次：无 discard 着色器 + 近→远排序，100% 触发 Tegra X1 硬件 Early-Z / Hi-Z
+        if (!opaqueBatches.empty()) {
+            setupShader(m_trackOpaqueShader);
+            m_trackOpaqueShader.loadTransformMatrix(identity);
+            for (auto const &entry : opaqueBatches) {
+                glBindVertexArray(entry.batch->vao);
+                glDrawArrays(GL_TRIANGLES, 0, entry.batch->vertexCount);
+            }
+            glBindVertexArray(0);
+            m_trackOpaqueShader.unbind();
+        }
+
+        // 2. 含透明镂空贴图的静态批次（树叶/围栏/指示牌）及未合批动态实体
+        if (!cutoutBatches.empty() || hasDynamicOpaque) {
+            setupShader(m_trackShader);
+            if (!cutoutBatches.empty()) {
+                m_trackShader.loadTransformMatrix(identity);
+                for (auto const *batch : cutoutBatches) {
+                    glBindVertexArray(batch->vao);
+                    glDrawArrays(GL_TRIANGLES, 0, batch->vertexCount);
+                }
+                glBindVertexArray(0);
+            }
+            if (hasDynamicOpaque) {
+                for (auto const &entity : visibleEntities) {
+                    if (entity->Batched() || entity->Blend() != LibOpenNFS::TrackBlend::Opaque)
+                        continue;
+                    m_trackShader.loadTransformMatrix(entity->Model().ModelMatrix);
+                    entity->Model().Render();
+                }
+            }
+            m_trackShader.unbind();
+        }
+
         glEnable(GL_BLEND);
-        m_trackShader.unbind();
+        m_trackOpaqueShader.HotReload();
         m_trackShader.HotReload();
     }
 
@@ -236,6 +291,7 @@ namespace OpenNFS {
         }
 
         // Cleanup shaders
+        m_trackOpaqueShader.cleanup();
         m_trackShader.cleanup();
         m_billboardShader.cleanup();
     }

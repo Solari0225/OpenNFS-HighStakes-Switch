@@ -79,7 +79,8 @@
       "style": "dropdown",
       "text": "Single Race",
       "onClick": "onRaceMode",
-      "position": { "x": 16, "y": 388 },
+      "position": { "x": 16, "y": 364 },
+      "width": 198,
       "tabOrder": 0
     },
     {
@@ -88,7 +89,8 @@
       "style": "button",
       "text": "Player Car",
       "onClick": "onVehicleSelect",
-      "position": { "x": 10, "y": 368 },
+      "position": { "x": 9, "y": 337 },
+      "width": 188,
       "tabOrder": 1
     },
     {
@@ -97,17 +99,9 @@
       "style": "button",
       "text": "Location",
       "onClick": "onTrackSelect",
-      "position": { "x": 5, "y": 343 },
+      "position": { "x": 4, "y": 301 },
+      "width": 188,
       "tabOrder": 2
-    },
-    {
-      "type": "dropdown",
-      "id": "laps",
-      "style": "dropdown",
-      "text": "Laps: 2",
-      "onClick": "onLaps",
-      "position": { "x": 2, "y": 312 },
-      "tabOrder": 3
     },
     {
       "type": "dropdown",
@@ -115,8 +109,9 @@
       "style": "dropdown",
       "text": "Opponents: 3",
       "onClick": "onOpponents",
-      "position": { "x": 1, "y": 286 },
-      "tabOrder": 4
+      "position": { "x": 1, "y": 256 },
+      "width": 198,
+      "tabOrder": 3
     },
     {
       "type": "dropdown",
@@ -124,44 +119,9 @@
       "style": "dropdown",
       "text": "Rivals: Same class",
       "onClick": "onOpponentCars",
-      "position": { "x": 1, "y": 260 },
-      "tabOrder": 5
-    },
-    {
-      "type": "dropdown",
-      "id": "transmission",
-      "style": "dropdown",
-      "text": "Trans: Auto",
-      "onClick": "onTransmission",
-      "position": { "x": 3, "y": 234 },
-      "tabOrder": 6
-    },
-    {
-      "type": "dropdown",
-      "id": "weather",
-      "style": "dropdown",
-      "text": "Weather: Off",
-      "onClick": "onWeather",
-      "position": { "x": 6, "y": 208 },
-      "tabOrder": 7
-    },
-    {
-      "type": "dropdown",
-      "id": "night",
-      "style": "dropdown",
-      "text": "Time: Day",
-      "onClick": "onNight",
-      "position": { "x": 10, "y": 182 },
-      "tabOrder": 8
-    },
-    {
-      "type": "dropdown",
-      "id": "traffic",
-      "style": "dropdown",
-      "text": "Traffic: On",
-      "onClick": "onTraffic",
-      "position": { "x": 15, "y": 156 },
-      "tabOrder": 9
+      "position": { "x": 2, "y": 220 },
+      "width": 198,
+      "tabOrder": 4
     },
     {
       "type": "button",
@@ -169,8 +129,9 @@
       "style": "button",
       "text": "Career Play",
       "onClick": "onCareer",
-      "position": { "x": 21, "y": 136 },
-      "tabOrder": 10
+      "position": { "x": 6, "y": 193 },
+      "width": 188,
+      "tabOrder": 5
     },
     {
       "type": "button",
@@ -178,8 +139,9 @@
       "style": "button",
       "text": "Showcase",
       "onClick": "onShowcase",
-      "position": { "x": 28, "y": 110 },
-      "tabOrder": 11
+      "position": { "x": 13, "y": 157 },
+      "width": 188,
+      "tabOrder": 6
     },
     {
       "type": "button",
@@ -187,8 +149,19 @@
       "style": "button",
       "text": "Garage",
       "onClick": "onCollection",
-      "position": { "x": 36, "y": 84 },
-      "tabOrder": 12
+      "position": { "x": 22, "y": 121 },
+      "width": 188,
+      "tabOrder": 7
+    },
+    {
+      "type": "button",
+      "id": "mainLangToggle",
+      "style": "button",
+      "text": "简体中文/English",
+      "onClick": "onToggleLanguage",
+      "position": { "x": 33, "y": 85 },
+      "width": 188,
+      "tabOrder": 8
     },
     {
       "type": "textfield",
@@ -197,6 +170,16 @@
       "text": "",
       "position": { "x": 278, "y": 384 },
       "layer": 12
+    },
+    {
+      "type": "shape",
+      "id": "mainTrackThumbBorder",
+      "position": { "x": -148, "y": 304 },
+      "anchor": { "x": 1, "y": 0 },
+      "width": 132,
+      "height": 64,
+      "colour": "#3E9EE8AA",
+      "layer": 44
     },
     {
       "type": "image",
@@ -216,7 +199,7 @@
       "colour": "#FFE46B",
       "text": "",
       "anchor": { "x": 1, "y": 0 },
-      "position": { "x": -148, "y": 288 },
+      "position": { "x": -148, "y": 286 },
       "layer": 14
     },
     {
@@ -225,16 +208,16 @@
       "style": "small",
       "colour": "#FFE46B",
       "text": "",
-      "position": { "x": 276, "y": 68 },
+      "position": { "x": 278, "y": 74 },
       "layer": 14
     },
     {
       "type": "textfield",
       "id": "physicsNotice",
       "style": "small",
-      "colour": "#94C8FF",
+      "colour": "#9CD4FF",
       "text": "",
-      "position": { "x": 276, "y": 52 },
+      "position": { "x": 278, "y": 54 },
       "layer": 14
     },
     {
@@ -264,7 +247,7 @@
       "text": "Intro Movie",
       "onClick": "onShowcaseCinema",
       "position": { "x": 16, "y": 9 },
-      "tabOrder": 13
+      "tabOrder": 9
     },
     {
       "type": "button",
@@ -273,8 +256,8 @@
       "text": "RACE",
       "onClick": "onStartRace",
       "anchor": { "x": 1, "y": 0 },
-      "position": { "x": -408, "y": 5 },
-      "tabOrder": 14
+      "position": { "x": -444, "y": 5 },
+      "tabOrder": 10
     },
     {
       "type": "button",
@@ -283,8 +266,8 @@
       "text": "Options",
       "onClick": "onSettings",
       "anchor": { "x": 1, "y": 0 },
-      "position": { "x": -266, "y": 8 },
-      "tabOrder": 15
+      "position": { "x": -280, "y": 9 },
+      "tabOrder": 11
     },
     {
       "type": "button",
@@ -293,8 +276,8 @@
       "text": "Exit Game",
       "onClick": "onQuit",
       "anchor": { "x": 1, "y": 0 },
-      "position": { "x": -149, "y": 9 },
-      "tabOrder": 16
+      "position": { "x": -140, "y": 9 },
+      "tabOrder": 12
     }
   ]
 }

@@ -3,7 +3,7 @@ in vec2 UV;
 in vec3 normal;
 in float age;
 in float intensity;
-in float fogDepth;
+in float vFogAmount;
 flat in uint surfaceType;
 
 // Output color
@@ -33,7 +33,8 @@ void main() {
     // endpoint opacity. Their UV repeat count and alpha do not change with age.
     if (surfaceType >= 7u) {
         vec4 texColor = texture(originalSkidTextures, vec3(UV, float(surfaceType - 7u)));
-        fragColor = vec4(Apply3dfxTone(ApplyTrackFog(texColor.rgb, fogDepth), gl_FragCoord.xy), texColor.a * intensity);
+        vec3 fogged = mix(texColor.rgb, fogColour, vFogAmount);
+        fragColor = vec4(Apply3dfxTone(fogged, gl_FragCoord.xy), texColor.a * intensity);
         return;
     }
     vec4 texColor = texture(skidTexture, UV);
@@ -60,10 +61,6 @@ void main() {
     // Apply surface tint to texture color
     vec3 finalColor = texColor.rgb * surfaceTint;
 
-    // Discard fully transparent fragments
-    if (finalAlpha < 0.01) {
-        discard;
-    }
-
-    fragColor = vec4(Apply3dfxTone(ApplyTrackFog(finalColor, fogDepth), gl_FragCoord.xy), finalAlpha);
+    vec3 fogged = mix(finalColor, fogColour, vFogAmount);
+    fragColor = vec4(Apply3dfxTone(fogged, gl_FragCoord.xy), finalAlpha);
 }

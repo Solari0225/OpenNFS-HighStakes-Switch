@@ -23,10 +23,9 @@ namespace OpenNFS::Loc {
     }
 
     namespace {
-        bool ContainsCJK(std::string_view const text) {
-            for (std::size_t i = 0; i < text.size(); ++i) {
-                auto const b = static_cast<unsigned char>(text[i]);
-                if (b >= 0xE4 && b <= 0xE9) return true;
+        bool ContainsAsciiLetter(std::string_view const text) {
+            for (unsigned char const c : text) {
+                if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) return true;
             }
             return false;
         }
@@ -100,6 +99,9 @@ namespace OpenNFS::Loc {
                 {"Trans: Manual", "变速箱: 手动挡"},
                 {"Traffic: On", "民用交通: 开启"},
                 {"Traffic: Off", "民用交通: 关闭"},
+                {"Damage: On", "车辆损伤: 开启"},
+                {"Damage: Off", "车辆损伤: 关闭"},
+                {"DAMAGE OFF", "车损: 关"},
                 {"Dir: Forward", "方向: 正向"},
                 {"Dir: Backward", "方向: 反向"},
                 {"Direction: Forward", "方向: 正向"},
@@ -144,6 +146,15 @@ namespace OpenNFS::Loc {
                 {"ROUTE PREVIEW", "路线预览"},
                 {"Preview unavailable", "暂无预览图"},
                 {"Loading original High Stakes track & physics...", "正在加载 1999 原版赛道、车辆与物理引擎..."},
+                {"Loading track", "正在加载赛道地形与贴图..."},
+                {"Loading player car", "正在加载玩家座驾与物理参数..."},
+                {"Preparing opponents and race", "正在初始化对手车辆与赛事系统..."},
+                {"gt1", "极速赛场 1"},
+                {"gt2", "极速赛场 2"},
+                {"gt3", "极速赛场 3"},
+                {"Raceway", "极速赛场 1"},
+                {"Raceway 2", "极速赛场 2"},
+                {"Raceway 3", "极速赛场 3"},
 
                 // Options 与第三方 3dfx / 增强选项
                 {"Language: English", "语言: English"},
@@ -158,10 +169,17 @@ namespace OpenNFS::Loc {
                 {"3dfx Dither: On", "3dfx 复古抖动: 开"},
                 {"Show FPS: Off", "显示帧率: 关"},
                 {"Show FPS: On", "显示帧率: 开"},
+                {"HUD: Original Big", "仪表: 原版大表盘"},
+                {"HUD: Top Classic", "仪表: 顶部小表盘"},
                 {"HUD: Automatic", "仪表盘: 自动适配"},
-                {"HUD: NFS3", "仪表盘: NFS3 风格"},
-                {"HUD: NFS4", "仪表盘: NFS4 风格"},
-                {"HUD: Off", "仪表盘: 关闭"},
+                {"HUD: NFS3", "仪表: NFS3 风格"},
+                {"HUD: NFS4", "仪表: NFS4 风格"},
+                {"HUD: Off", "仪表: 关闭"},
+                {"Dmg Bar: Original", "车损表: 原版条形"},
+                {"Dmg Bar: Icons", "车损表: 原版图标"},
+                {"Top Speed", "最高极速"},
+                {"Acceleration", "百公里加速"},
+                {"Handling", "弯道操控"},
                 {"Speed: km/h", "速度单位: km/h"},
                 {"Speed: mph", "速度单位: mph"},
                 {"Gauges: Digital", "表盘: 数字仪表"},
@@ -262,6 +280,10 @@ namespace OpenNFS::Loc {
                 {"3D ROADBLOCK AHEAD - PASS RIGHT!", "前方 3D 警车路障 — 请靠右缺口突围！"},
                 {"SPIKE STRIP ROADBLOCK AHEAD - PASS LEFT!", "前方钉刺带路障 — 靠左缺口闪避！"},
                 {"SPIKE STRIP ROADBLOCK AHEAD - PASS RIGHT!", "前方钉刺带路障 — 靠右缺口闪避！"},
+                {"TIRES BLOWN BY SPIKE STRIP!", "压中钉刺带！轮胎爆裂大幅减速！"},
+                {"ROADBLOCK IMPACT!", "撞击路障警车！车辆受损！"},
+                {"SPIKE STRIP EVADED!", "漂亮！成功从缺口闪避钉刺带！"},
+                {"ROADBLOCK CLEARED!", "成功突破警方路障！"},
                 {"PRESS  A / B / +  TO SKIP", "按  A / B / +  跳过过场影片"},
                 {"ELECTRONIC ARTS PRESENTS", "美国艺电 (EA GAMES) 荣誉出品"},
                 {"NEED FOR SPEED: HIGH STAKES  -  INTRO MOVIE", "极品飞车 4：孤注一掷  -  开场动画"},
@@ -362,62 +384,125 @@ namespace OpenNFS::Loc {
     } // namespace
 
     std::string TrackName(std::string const &trackId, std::string const &englishFallback) {
-        if (!IsZH()) return englishFallback;
-        static std::unordered_map<std::string, char const *> const kTracks = {
-            {"hills", "凯尔特遗迹"},
-            {"germany", "德意志乡道"},
-            {"coastal", "海豚湾海岸"},
-            {"park", "金迪亚克公园"},
-            {"france", "阿尔卑斯公路"},
-            {"uk", "达勒姆庄园"},
-            {"snowy", "暴雪山脊"},
-            {"raceway", "极速赛场"},
-            {"raceway2", "极速赛场 2"},
-            {"raceway3", "极速赛场 3"},
-            {"hometown", "故乡小镇"},
-            {"redrock", "红岩峡谷"},
-            {"atlantic", "亚特兰蒂斯"},
-            {"rockypas", "乱石险道"},
-            {"country", "幽林乡道"},
-            {"lostcany", "失落峡谷"},
-            {"aquatica", "海底隧道"},
-            {"summit", "冰峰之巅"},
-            {"empire", "帝国都市"},
+        struct TrackEntry { char const *id; char const *en; char const *zh; int order; };
+        static constexpr TrackEntry kTracks[] = {
+            // NFS4 原创赛道
+            {"hills",    "Celtic Ruins",  "凯尔特遗迹",   1},
+            {"germany",  "Landstrasse",   "德意志乡道",   2},
+            {"coastal",  "Dolphin Cove",  "海豚湾海岸",   3},
+            {"park",     "Kindiak Park",  "金迪亚克公园", 4},
+            {"france",   "Route Adonf",   "阿尔卑斯公路", 5},
+            {"uk",       "Durham Road",   "达勒姆庄园",   6},
+            {"snowy",    "Snowy Ridge",   "暴雪山脊",     7},
+            // 极速赛场 1~3
+            {"gt1",      "Raceway",       "极速赛场 1",   8},
+            {"gt2",      "Raceway 2",     "极速赛场 2",   9},
+            {"gt3",      "Raceway 3",     "极速赛场 3",  10},
+            {"raceway",  "Raceway",       "极速赛场 1",   8},
+            {"raceway2", "Raceway 2",     "极速赛场 2",   9},
+            {"raceway3", "Raceway 3",     "极速赛场 3",  10},
+            // NFS3 回归经典赛道
+            {"hometown", "Hometown",      "故乡小镇",    11},
+            {"redrock",  "Redrock Ridge", "红岩峡谷",    12},
+            {"atlantic", "Atlantica",     "亚特兰蒂斯",  13},
+            {"rockypas", "Rocky Pass",    "乱石险道",    14},
+            {"country",  "Country Woods", "幽林乡道",    15},
+            {"lostcany", "Lost Canyons",  "失落峡谷",    16},
+            {"aquatica", "Aquatica",      "海底隧道",    17},
+            {"summit",   "The Summit",    "冰峰之巅",    18},
+            {"empire",   "Empire City",   "帝国都市",    19},
         };
-        if (auto it = kTracks.find(trackId); it != kTracks.end()) return it->second;
+        std::string low = trackId;
+        std::transform(low.begin(), low.end(), low.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        for (auto const &t : kTracks) {
+            if (low == t.id) return IsZH() ? t.zh : t.en;
+        }
         return englishFallback;
     }
 
-    std::string CarName(std::string const &carId, std::string const &englishFallback) {
-        if (!IsZH()) return englishFallback;
-        static std::unordered_map<std::string, char const *> const kCars = {
-            {"bz3r", "宝马 Z3 2.8 敞篷跑车"},
-            {"mslk", "奔驰 SLK 230"},
-            {"ccam", "雪佛兰科迈罗 Z28"},
-            {"bcam", "雪佛兰科迈罗 冠军特别版"},
-            {"pfir", "庞蒂亚克火鸟 T/A"},
-            {"jxkr", "捷豹 XKR 轿跑"},
-            {"ccor", "雪佛兰科尔维特 C5"},
-            {"bmw5", "宝马 M5 (E39)"},
-            {"p911", "保时捷 911 Turbo"},
-            {"b911", "保时捷 911 冠军特别版"},
-            {"fm50", "法拉利 550 Maranello"},
-            {"ldia", "兰博基尼 Diablo SV"},
-            {"ff50", "法拉利 F50"},
-            {"mclk", "奔驰 CLK-GTR"},
-            {"mcf1", "迈凯伦 F1 GTR"},
-            {"pcor", "科尔维特 拦截警车"},
-            {"pp91", "保时捷 911 拦截警车"},
-            {"pdia", "兰博基尼 拦截警车"},
-            {"pbmw", "宝马 M5 拦截警车"},
-            {"pcam", "科迈罗 拦截警车"},
-            {"peln", "El Nino 拦截警车"},
-            {"elni", "El Nino 概念超跑"},
-            {"titn", "Titan 概念超跑"},
-            {"la_n", "La Nina 概念超跑"},
+    int TrackSortOrder(std::string const &trackId) {
+        static std::unordered_map<std::string, int> const kOrder = {
+            {"hills", 1}, {"germany", 2}, {"coastal", 3}, {"park", 4}, {"france", 5}, {"uk", 6}, {"snowy", 7},
+            {"gt1", 8}, {"gt2", 9}, {"gt3", 10},
+            {"hometown", 11}, {"redrock", 12}, {"atlantic", 13}, {"rockypas", 14}, {"country", 15},
+            {"lostcany", 16}, {"aquatica", 17}, {"summit", 18}, {"empire", 19},
         };
-        if (auto it = kCars.find(carId); it != kCars.end()) return it->second;
+        std::string low = trackId;
+        std::transform(low.begin(), low.end(), low.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (auto it = kOrder.find(low); it != kOrder.end()) return it->second;
+        return 100;
+    }
+
+    namespace {
+        struct CarMetaEntry {
+            char const *id;
+            char const *en;
+            char const *zh;
+            char const *brandEn;
+            char const *brandZh;
+            int order;
+        };
+
+        constexpr CarMetaEntry kCarMeta[] = {
+            // B 级入门跑车
+            {"bz3r", "BMW Z3 Roadster 2.8",       "宝马 Z3 2.8 敞篷跑车",     "BMW  |  CLASS B",               "宝马  ·  B 级跑车",         1},
+            {"mslk", "Mercedes-Benz SLK 230",     "奔驰 SLK 230",             "MERCEDES-BENZ  |  CLASS B",     "奔驰  ·  B 级跑车",         2},
+            // A 级肌肉/运动跑车
+            {"ccam", "Chevrolet Camaro Z28",      "雪佛兰科迈罗 Z28",         "CHEVROLET  |  CLASS A",         "雪佛兰  ·  A 级肌肉车",     3},
+            {"pfir", "Pontiac Firebird T/A",      "庞蒂亚克火鸟 T/A",         "PONTIAC  |  CLASS A",           "庞蒂亚克  ·  A 级肌肉车",   4},
+            {"jxkr", "Jaguar XKR Coupe",          "捷豹 XKR 轿跑",            "JAGUAR  |  CLASS A",            "捷豹  ·  A 级跑车",         5},
+            {"ccor", "Chevrolet Corvette C5",     "雪佛兰科尔维特 C5",        "CHEVROLET  |  CLASS A",         "雪佛兰  ·  A 级跑车",       6},
+            {"bcam", "Bonus Chevrolet Camaro",    "雪佛兰科迈罗 冠军特别版",  "CHEVROLET  |  BONUS CLASS A",   "雪佛兰  ·  冠军特别版",     7},
+            // AA 级超级跑车
+            {"bmw5", "BMW M5 (E39)",              "宝马 M5 (E39)",            "BMW  |  CLASS AA",              "宝马  ·  AA 级性能轿车",    8},
+            {"p911", "Porsche 911 Turbo",         "保时捷 911 Turbo",         "PORSCHE  |  CLASS AA",          "保时捷  ·  AA 级超跑",      9},
+            {"fm50", "Ferrari 550 Maranello",     "法拉利 550 Maranello",     "FERRARI  |  CLASS AA",          "法拉利  ·  AA 级超跑",     10},
+            {"ldia", "Lamborghini Diablo SV",     "兰博基尼 Diablo SV",       "LAMBORGHINI  |  CLASS AA",      "兰博基尼  ·  AA 级超跑",   11},
+            {"ff50", "Ferrari F50",               "法拉利 F50",               "FERRARI  |  CLASS AA",          "法拉利  ·  AA 级超跑",     12},
+            {"b911", "Bonus Porsche 911 Turbo",   "保时捷 911 冠军特别版",    "PORSCHE  |  BONUS CLASS AA",    "保时捷  ·  冠军特别版",    13},
+            // AAA 级旗舰超跑 & EA 隐藏概念车
+            {"mclk", "Mercedes-Benz CLK-GTR",     "奔驰 CLK-GTR",             "MERCEDES-BENZ  |  CLASS AAA",   "奔驰  ·  AAA 级赛道神车",  14},
+            {"mcf1", "McLaren F1 GTR",            "迈凯伦 F1 GTR",            "MCLAREN  |  CLASS AAA",         "迈凯伦  ·  AAA 级赛道神车",15},
+            {"elni", "La Nina Prototype",         "拉尼娜 概念超跑",          "EA PROTOTYPE  |  CLASS AAA",    "EA 概念车  ·  AAA 级超跑", 16},
+            {"knoc", "Phantom Prototype",         "幽灵 概念超跑",            "EA PROTOTYPE  |  CLASS AAA",    "EA 隐藏超跑  ·  AAA 级",   17},
+            // 6 款原版警方拦截车
+            {"pcam", "Pursuit Camaro",            "科迈罗 拦截警车",          "POLICE INTERCEPTOR",            "警方拦截队  ·  警车",      18},
+            {"pcor", "Pursuit Corvette",          "科尔维特 拦截警车",        "POLICE INTERCEPTOR",            "警方拦截队  ·  警车",      19},
+            {"pbmw", "Pursuit BMW M5",            "宝马 M5 拦截警车",         "POLICE INTERCEPTOR",            "警方拦截队  ·  警车",      20},
+            {"pp91", "Pursuit Porsche 911 Turbo", "保时捷 911 拦截警车",      "POLICE INTERCEPTOR",            "警方拦截队  ·  警车",      21},
+            {"pdia", "Pursuit Diablo SV",         "兰博基尼 Diablo 拦截警车", "POLICE INTERCEPTOR",            "警方拦截队  ·  警车",      22},
+            {"peln", "Pursuit La Nina",           "拉尼娜 拦截警车",          "POLICE INTERCEPTOR",            "警方拦截队  ·  警车",      23},
+            // 额外兼容代号
+            {"titn", "Titan Prototype",           "泰坦 概念超跑",            "EA PROTOTYPE",                  "EA 概念车",                24},
+            {"la_n", "La Nina Prototype",         "拉尼娜 概念超跑",          "EA PROTOTYPE",                  "EA 概念车",                25},
+        };
+    }
+
+    std::string CarName(std::string const &carId, std::string const &englishFallback) {
+        std::string low = carId;
+        std::transform(low.begin(), low.end(), low.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        for (auto const &c : kCarMeta) {
+            if (low == c.id) return IsZH() ? c.zh : c.en;
+        }
         return englishFallback;
+    }
+
+    std::string CarBrand(std::string const &carId) {
+        std::string low = carId;
+        std::transform(low.begin(), low.end(), low.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        for (auto const &c : kCarMeta) {
+            if (low == c.id) return IsZH() ? c.brandZh : c.brandEn;
+        }
+        return IsZH() ? "经典跑车" : "NEED FOR SPEED";
+    }
+
+    int CarSortOrder(std::string const &carId) {
+        std::string low = carId;
+        std::transform(low.begin(), low.end(), low.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        for (auto const &c : kCarMeta) {
+            if (low == c.id) return c.order;
+        }
+        return 100;
     }
 
     std::string TranslateUI(std::string const &text) {
@@ -426,7 +511,7 @@ namespace OpenNFS::Loc {
         if (auto const &dict = ExactDict(); dict.contains(text)) {
             return dict.at(text);
         }
-        if (ContainsCJK(text)) return text;
+        if (!ContainsAsciiLetter(text)) return text;
 
         // 动态前缀与复合模板翻译（覆盖滑块、资金栏、赛事列表、车库车行、回放条、警匪 HUD、鉴赏解说）
         std::string out = text;
@@ -589,6 +674,9 @@ namespace OpenNFS::Loc {
             {"Route Adonf", "阿尔卑斯公路"},
             {"Durham Road", "达勒姆庄园"},
             {"Snowy Ridge", "暴雪山脊"},
+            {"Raceway 3", "极速赛场 3"},
+            {"Raceway 2", "极速赛场 2"},
+            {"Raceway", "极速赛场 1"},
             {"Hometown", "故乡小镇"},
             {"hometown", "故乡小镇"},
             {"Redrock Ridge", "红岩峡谷"},
@@ -599,21 +687,45 @@ namespace OpenNFS::Loc {
             {"Aquatica", "海底隧道"},
             {"The Summit", "冰峰之巅"},
             {"Empire City", "帝国都市"},
+            // 拦截警车、冠军特别版与概念车全名必须排在普通车名之前，防止局部替换出中英缝合怪
+            {"Pursuit Porsche 911 Turbo", "保时捷 911 拦截警车"},
+            {"Pursuit Diablo SV", "兰博基尼 Diablo 拦截警车"},
+            {"Pursuit Corvette", "科尔维特 拦截警车"},
+            {"Pursuit Camaro", "科迈罗 拦截警车"},
+            {"Pursuit BMW M5", "宝马 M5 拦截警车"},
+            {"Pursuit La Niña", "拉尼娜 拦截警车"},
+            {"Pursuit La Nina", "拉尼娜 拦截警车"},
+            {"Bonus Chevrolet Camaro", "雪佛兰科迈罗 冠军特别版"},
+            {"Bonus Porsche 911 Turbo", "保时捷 911 冠军特别版"},
+            {"Bonus Porsche 911", "保时捷 911 冠军特别版"},
+            {"Bonus Porsche", "保时捷 911 冠军特别版"},
+            {"Phantom Prototype", "幽灵 概念超跑"},
+            {"Knockout", "幽灵 概念超跑"},
+            {"La Nina Prototype", "拉尼娜 概念超跑"},
+            {"La Niña", "拉尼娜 概念超跑"},
+            {"La Nina", "拉尼娜 概念超跑"},
             {"BMW Z3 Roadster 2.8", "宝马 Z3 2.8 敞篷跑车"},
-            {"BMW Z3 Roadster", "宝马 Z3 敞篷跑车"},
+            {"BMW Z3 Roadster", "宝马 Z3 2.8 敞篷跑车"},
+            {"BMW Z3", "宝马 Z3 2.8 敞篷跑车"},
             {"Mercedes-Benz SLK 230", "奔驰 SLK 230"},
+            {"Mercedes SLK 230", "奔驰 SLK 230"},
             {"Chevrolet Camaro Z28", "雪佛兰科迈罗 Z28"},
+            {"Chevrolet Camaro", "雪佛兰科迈罗 Z28"},
             {"Chevrolet Corvette C5", "雪佛兰科尔维特 C5"},
-            {"Chevrolet Corvette", "雪佛兰科尔维特"},
+            {"Chevrolet Corvette", "雪佛兰科尔维特 C5"},
             {"Pontiac Firebird T/A", "庞蒂亚克火鸟 T/A"},
+            {"Pontiac Firebird", "庞蒂亚克火鸟 T/A"},
             {"Jaguar XKR Coupe", "捷豹 XKR 轿跑"},
-            {"BMW M5 (E39)", "宝马 M5"},
+            {"Jaguar XKR", "捷豹 XKR 轿跑"},
+            {"BMW M5 (E39)", "宝马 M5 (E39)"},
+            {"BMW M5", "宝马 M5 (E39)"},
             {"Porsche 911 Turbo (993)", "保时捷 911 Turbo"},
             {"Porsche 911 Turbo", "保时捷 911 Turbo"},
             {"Ferrari 550 Maranello", "法拉利 550 Maranello"},
             {"Lamborghini Diablo SV", "兰博基尼 Diablo SV"},
             {"Ferrari F50", "法拉利 F50"},
             {"Mercedes-Benz CLK-GTR", "奔驰 CLK-GTR"},
+            {"Mercedes CLK-GTR", "奔驰 CLK-GTR"},
             {"McLaren F1 GTR", "迈凯伦 F1 GTR"},
         };
         for (auto const &rule : kSubRules) {
@@ -622,5 +734,9 @@ namespace OpenNFS::Loc {
             }
         }
         return out;
+    }
+
+    char const *ProjectGlyphSupplement() {
+        return "°±·×—…→、。《》「」【】勤疑捕一三上下不与专且世业丢严个中串为主久之乐乘乡买乱事于云互亚亢交产亮人仅从他代以仪仰件任优会传伤伦估伸但位低体何余佛作你使例供依侧便保修俯倒值倾偏做停像允充先光克免入全公六兰共关其具典兼兽内再冒写军冠冰冲决况冷准凌减凑几凯凸凹出击刀分切列则创初删判利别到制刹刺刻前剔剪剿力功加动励勋勒包化匪匹区千升半华卑单卖南博占卡印危即厂厅历厉压原去参及友双反发取受变叠口古只叫叭可台右号各合同名后向否含启吸呈告命和品响售喇喷器囊四回园围固国图圆圈圣在地场均坏坐块坡垂型域基堂塔填境墙增士声壳处备复外多夜大天太央失头夹夺奇奏奔奖套好如姆始姿娜子字存孤学安完官定宝实家容宽宾密察寸对导封射将小少尔尝就尺尼尾局层居屏展属山岩岸峡峰峻嵌巅巡工左已市布帝带帧席常幅幕干平并幻幽广庄序库应底庞度座廓延建开异弃式引张弦弧弯弹强归当录形影彻往径待循微德徽心必志快念态性总恢悍悬情意戏成我或战截所手托扣扭扮批承技把抓投抖折护报抬拉拍拖拟拦择拼拿持挂指按挑挡挪捕损换据捷掌排掠探接控推掷提插揭援摄摆摇摸撞播操擎支收改放政故效敏敞散数整文斑斜断斯新方旋族旗无日旧旱时旷明易星映是显晋晕晚普景晰晴暂暗暴曲更替最月有朗朝期未末本术机杀杂权杆杜束条来杯板极构析林枝架柄染柔查栅标栏校样核格框桌档桥械检森椭概槽模横橙次欣欧款歌正此步死段殿母每比民气水永汉池汰沉没油沿法波注洋洲活流测浓海消涡涯液淘深混清渗渡渲游湃湾源滑滚满滤滨漂漆演漠漫澎激火灭灯灰灵点烁烈烟热焦然煌照熄爆爱片版牌牛物特状狂独猛献率玩环现玻珠理璃生用甩田由电画畅界留略疏白百的皇盏盖盘目直相省看真着瞬矩石码破础硬确碰碳示神离种科秒秘积称移程稳穹空突窗窜立站竞章端笛符第等策简算管箭箱篷类精系素紧累繁红纤约级纪纯纳纵纹线组绅细终经结绕绘绝统继绩绪续维绿缀缉缓编缘缝缩缸缺网罗罚罩置署美翻翼考者职联聚肉肌背胎胜胶能脆脊脏脱自至致舒航舰舱色艺节芒苏若英范荒荣荧获菜落蒂蓝蔽藏虹蛮血行衔街衡补表衰被裁裂装要覆见观规视览觉角解触言誉警计认让记许论设证评识词译试询详语误说请读调谷豚豪豹负贡败质购贯贴费资赌赏赖赛赢走起超越足跌跑距跟跨路跳踪身躲车轨转轮软轴轻载轿辆辉输辨边达过迈迎运近返进远违连迪迹追退送适逃选透逐通速造逮逸逻逼遇遍道遗遮避那邻部都配醒采里重野量金鉴针钉钮铜银铺销锁锐错锥锦键锯镂镇镜长门闪闭间阈防阳阴阵阶阻阿附降限院除险陷随隐隔隘障隧雅集雨雪零雷雾需霓青静非靠面音页顶项顺须顾顿预频题颜额风飙飞食饰馆首马驰驱驶驾验骤高鸟黄黑默齐齿！（），：；？";
     }
 } // namespace OpenNFS::Loc

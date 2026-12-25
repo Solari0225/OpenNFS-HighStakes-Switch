@@ -11,7 +11,7 @@ out vec2 UV;
 out vec3 normal;
 out float age;
 out float intensity;
-out float fogDepth;
+out float vFogAmount;
 flat out uint surfaceType;
 
 // Uniforms
@@ -27,6 +27,7 @@ void main() {
     surfaceType = vertexSurfaceType;
 
     // Transform position to clip space
-    gl_Position = projectionMatrix * viewMatrix * vec4(vertexPosition, 1.0);
-    fogDepth = -(viewMatrix * vec4(vertexPosition,1.0)).z;
+    vec4 viewPos = viewMatrix * vec4(vertexPosition, 1.0);
+    gl_Position = projectionMatrix * viewPos;
+    vFogAmount = ComputeFogAmount(max(0.0, -viewPos.z));
 }

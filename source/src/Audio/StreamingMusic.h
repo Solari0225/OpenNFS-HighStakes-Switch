@@ -24,6 +24,8 @@ namespace OpenNFS {
         explicit StreamingMusic(Selection selectNext,float volume=0.35f);
         explicit StreamingMusic(std::vector<std::filesystem::path> playlist,float volume=0.35f);
         ~StreamingMusic();
+        // 异步无阻塞切换播放曲池：主线程零 I/O、零线程 join，由后台音频解码线程无缝切轨
+        void SwitchSelection(Selection selectNext);
         void SetPaused(bool paused);
         void SetVolume(float volume);
         std::string Error() const;

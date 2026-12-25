@@ -62,6 +62,41 @@ namespace OpenNFS::HudGauges {
                  {centre.x + sideX, centre.y + sideY}, {centre.x - sideX, centre.y - sideY}}};
     }
 
+    // 1999 原版 NFS4 大号双圆表盘指针 (hud1.pos: 4444 BigSpeedometer 98.5x88.5 + xxxB BigTachometer 80x72)
+    // 经原版贴图网格逐像素测绘：大速度表圆心 (0.5025, 0.5480)，0..250 mph 精确对应 130°..380° (1 mph = 1.0°)；
+    // 大转速表圆心 (0.5000, 0.5556)，0..9 x1000 RPM 精确对应 130.6°..396.3° (每 1000 RPM = 29.52°)。
+    inline GaugeNeedle HighStakesBigNeedle(GaugeKind kind, float reading,
+                                           float left, float top, float right, float bottom,
+                                           float widthScale = 1.f) {
+        constexpr float kDegToRad = 3.14159265358979323846f / 180.f;
+        float const w = right - left;
+        float const h = bottom - top;
+        GaugePoint centre{};
+        float deg = 130.f;
+        float tipLen = 0.f, tailLen = 0.f, halfW = 0.f;
+        if (kind == GaugeKind::Speedometer) {
+            centre = {left + w * 0.5025f, top + h * 0.5480f};
+            float const mph = std::clamp(reading * 2.2369363f, 0.f, 255.f);
+            deg = 130.0f + mph * 1.0f;
+            tipLen = w * (39.0f / 98.5f);
+            tailLen = w * (3.0f / 98.5f);
+            halfW = w * (2.25f / 98.5f) * widthScale;
+        } else {
+            centre = {left + w * 0.5000f, top + h * 0.5556f};
+            float const kRpm = std::clamp(reading / 1000.f, 0.f, 9.35f);
+            deg = 130.6f + kRpm * 29.52f;
+            tipLen = w * (30.5f / 80.0f);
+            tailLen = w * (2.6f / 80.0f);
+            halfW = w * (2.15f / 80.0f) * widthScale;
+        }
+        float const rad = deg * kDegToRad;
+        float const c = std::cos(rad), s = std::sin(rad);
+        float const px = -s * halfW, py = c * halfW;
+        return {{{centre.x + tipLen * c, centre.y + tipLen * s},
+                 {centre.x - tailLen * c + px, centre.y - tailLen * s + py},
+                 {centre.x - tailLen * c - px, centre.y - tailLen * s - py}}};
+    }
+
     // NFS4 0x004ceb30 / NFS3 0x0047f340 choose the texture's red band.
     // Return the numeric prefix of the 400H/L/B ... 900H/L/B texture name.
     inline int TachometerFace(int redlineRpm) {

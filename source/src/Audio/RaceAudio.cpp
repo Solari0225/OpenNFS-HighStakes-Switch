@@ -364,8 +364,12 @@ namespace OpenNFS {
                 return dir / ("game" + std::to_string(NFS4::SelectRaceSong(random.Next())) + ".asf");
             };
         }
-        m_music.reset();
-        m_music = std::make_unique<StreamingMusic>(std::move(selectNext), static_cast<float>(Config::get().audio.musicVolume));
+        if (m_music) {
+            // 赛中动态切轨走异步无阻塞通道，彻底消除主线程 I/O 与线程 join 卡顿
+            m_music->SwitchSelection(std::move(selectNext));
+        } else {
+            m_music = std::make_unique<StreamingMusic>(std::move(selectNext), static_cast<float>(Config::get().audio.musicVolume));
+        }
     }
 
     void RaceAudio::PlayCountdown(unsigned sound) {

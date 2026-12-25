@@ -5,11 +5,101 @@
 #include "../Physics/Car.h"
 #include "../Util/Logger.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <format>
 #include <glm/gtc/quaternion.hpp>
+#include <limits>
 
 namespace OpenNFS {
+    namespace {
+        struct LocalBox {
+            glm::vec3 center{0.f};
+            glm::vec3 half{0.88f, 0.68f, 2.20f};
+        };
+
+        struct Obb2D {
+            glm::vec2 center{};
+            glm::vec2 right{1.f, 0.f};
+            glm::vec2 forward{0.f, 1.f};
+            float halfW{0.88f};
+            float halfL{2.20f};
+            float centerY{0.f};
+            float halfH{0.68f};
+        };
+
+        LocalBox ComputeLocalBox(Car const &car) {
+            LocalBox box;
+            auto const &verts = car.carBodyModel.m_vertices;
+            if (!verts.empty()) {
+                glm::vec3 lo(std::numeric_limits<float>::max());
+                glm::vec3 hi(std::numeric_limits<float>::lowest());
+                for (auto const &v : verts) {
+                    lo = glm::min(lo, v);
+                    hi = glm::max(hi, v);
+                }
+                box.center = (lo + hi) * 0.5f;
+                glm::vec3 const h = (hi - lo) * 0.5f;
+                box.half = {
+                    std::clamp(h.x * 0.94f, 0.72f, 1.38f),
+                    std::clamp(h.y * 0.95f, 0.55f, 2.20f),
+                    std::clamp(h.z * 0.95f, 1.60f, 5.20f)
+                };
+            }
+            return box;
+        }
+
+        Obb2D BuildWorldObb2D(Car const &car, LocalBox const &box) {
+            glm::vec3 const &pos = car.carBodyModel.position;
+            glm::quat const &q = car.carBodyModel.orientation;
+            glm::vec3 const fwd3 = q * glm::vec3(0.f, 0.f, 1.f);
+            glm::vec2 fwd(fwd3.x, fwd3.z);
+            float const fLen = glm::length(fwd);
+            fwd = (fLen > 1e-4f) ? (fwd / fLen) : glm::vec2(0.f, 1.f);
+            glm::vec3 const right3 = q * glm::vec3(1.f, 0.f, 0.f);
+            glm::vec2 right(right3.x, right3.z);
+            right -= fwd * glm::dot(right, fwd);
+            float const rLen = glm::length(right);
+            right = (rLen > 1e-4f) ? (right / rLen) : glm::vec2(fwd.y, -fwd.x);
+
+            Obb2D o;
+            o.right = right;
+            o.forward = fwd;
+            o.halfW = box.half.x;
+            o.halfL = box.half.z;
+            o.halfH = box.half.y;
+            o.center = glm::vec2(pos.x, pos.z) + right * box.center.x + fwd * box.center.z;
+            o.centerY = pos.y + box.center.y;
+            return o;
+        }
+
+        bool IntersectObb2D(Obb2D const &a, Obb2D const &b, glm::vec2 &normalOut, float &penOut) {
+            if (std::fabs(a.centerY - b.centerY) > (a.halfH + b.halfH)) return false;
+            glm::vec2 const d = a.center - b.center;
+            float const maxR = std::hypot(a.halfW, a.halfL) + std::hypot(b.halfW, b.halfL);
+            if (glm::dot(d, d) > maxR * maxR) return false;
+
+            std::array<glm::vec2, 4> const axes{a.right, a.forward, b.right, b.forward};
+            float minOverlap = std::numeric_limits<float>::max();
+            glm::vec2 bestAxis{1.f, 0.f};
+            for (auto const &axis : axes) {
+                float const projA = std::fabs(glm::dot(axis, a.right)) * a.halfW +
+                                    std::fabs(glm::dot(axis, a.forward)) * a.halfL;
+                float const projB = std::fabs(glm::dot(axis, b.right)) * b.halfW +
+                                    std::fabs(glm::dot(axis, b.forward)) * b.halfL;
+                float const dist = glm::dot(d, axis);
+                float const overlap = (projA + projB) - std::fabs(dist);
+                if (overlap <= 0.f) return false;
+                if (overlap < minOverlap) {
+                    minOverlap = overlap;
+                    bestAxis = (dist < 0.f) ? -axis : axis;
+                }
+            }
+            normalOut = bestAxis;
+            penOut = minOverlap;
+            return true;
+        }
+    } // namespace
     PursuitManager::PursuitManager(std::shared_ptr<Track> const &track,
                                    std::vector<std::shared_ptr<CarAgent>> const &racers,
                                    std::vector<std::size_t> policeIndices,
@@ -157,25 +247,35 @@ namespace OpenNFS {
 
     void PursuitManager::_PoseRoadblockCars(float const deltaTime) {
         if (m_state.hazardKind == PursuitHazardKind::None) return;
-        auto const &vroad = m_track->Assets().virtualRoad;
-        if (m_hazardRow >= vroad.size()) return;
-        auto const &vr = vroad[m_hazardRow];
-        glm::vec3 const fwd = glm::length(vr.forward) > 1e-4f ? glm::normalize(vr.forward) : glm::vec3(0, 0, 1);
-        glm::vec3 const up = glm::length(vr.normal) > 1e-4f ? glm::normalize(vr.normal) : glm::vec3(0, 1, 0);
-        glm::vec3 const right = glm::normalize(glm::cross(up, fwd));
+        glm::vec3 const &fwd = m_state.hazardFwdDir;
+        glm::vec3 const &up = m_state.hazardUpDir;
+        glm::vec3 const &right = m_state.hazardRightDir;
 
-        // 2 辆 3D 原版警车横向斜停封路，留出 hazardGapLeft 侧通行缺口
-        glm::vec3 const blockStart = m_state.hazardGapLeft ? vr.position : m_state.hazardLeftWorld;
-        glm::vec3 const blockEnd = m_state.hazardGapLeft ? m_state.hazardRightWorld : vr.position;
+        // 右手正交基用于构建无反射畸变的车身朝向四元数（col0 × col1 = col2 => col0 = cross(up, fwd)）
+        glm::vec3 const carBasisRight = glm::normalize(glm::cross(up, fwd));
+        glm::mat3 const baseMat(carBasisRight, up, fwd);
+        glm::quat const baseOrient = glm::quat_cast(baseMat);
+
+        // 钉刺带模式下警车退守在钉刺带后方 3.4m 处警戒，彻底不遮挡前方地面钉刺带与缺口分界线；
+        // 纯路障模式下 2 辆警车直接横斜封锁 [spikeLatMin, spikeLatMax] 区间，留出清晰安全缺口
+        float const longOffset = (m_state.hazardKind == PursuitHazardKind::SpikeStrip) ? 3.4f : 0.f;
+        float const span = std::max(0.5f, m_state.spikeLatMax - m_state.spikeLatMin);
+        float const margin = std::min(0.45f, span * 0.12f);
+        float const latA = m_state.spikeLatMin + margin;
+        float const latB = m_state.spikeLatMax - margin;
+
         for (int i = 0; i < 2; ++i) {
             auto &car = m_roadblockCars[i];
             if (!car) continue;
-            float const frac = i == 0 ? 0.28f : 0.76f;
-            glm::vec3 const pos = glm::mix(blockStart, blockEnd, frac) + up * 0.42f;
-            // 斜摆 72 度面向来车形成经典 EA 警车斜阵路障
-            float const yaw = (m_state.hazardGapLeft ? 1.25f : -1.25f) + (i == 0 ? -0.14f : 0.14f);
-            glm::mat3 baseMat(right, up, fwd);
-            glm::quat const orient = glm::angleAxis(yaw, up) * glm::quat_cast(baseMat);
+            float const frac = (i == 0) ? 0.25f : 0.78f;
+            float const lat = glm::mix(latA, latB, frac);
+            LocalBox const box = ComputeLocalBox(*car);
+            float const groundLift = std::clamp(box.half.y - box.center.y, 0.34f, 0.78f);
+            glm::vec3 const pos = m_state.hazardCenterWorld + right * lat + fwd * longOffset + up * groundLift;
+
+            // 斜摆约 70° 面向来车形成经典 EA 警车斜阵路障
+            float const yaw = (m_state.hazardGapLeft ? 1.20f : -1.20f) + (i == 0 ? -0.14f : 0.14f);
+            glm::quat const orient = glm::angleAxis(yaw, up) * baseOrient;
             btTransform tf;
             tf.setOrigin(btVector3(pos.x, pos.y, pos.z));
             tf.setRotation(btQuaternion(orient.x, orient.y, orient.z, orient.w));
@@ -192,38 +292,87 @@ namespace OpenNFS {
             ? rowsAheadOverride
             : std::max(16, static_cast<int>(155.f / std::max(m_avgRowLength, 2.f)));
         std::size_t const n = vroad.size();
-        m_hazardRow = static_cast<unsigned>((anchorRow + rowsAhead) % n);
+        bool const reversed = Config::get().race.reverseTrack;
+        int const signedStep = reversed ? -rowsAhead : rowsAhead;
+        m_hazardRow = static_cast<unsigned>((static_cast<int>(anchorRow) + signedStep + static_cast<int>(n) * 4) % static_cast<int>(n));
         m_hazardTriggered = false;
+        m_prevHazardLongInit = false;
+        m_prevHazardLongDist = 0.f;
+        m_roadblockHitCooldown = 0.f;
         m_state.hazardKind = kind;
         m_rng = m_rng * 1664525u + 1013904223u;
         m_state.hazardGapLeft = ((m_rng >> 16) & 1u) != 0u;
 
         auto const &vr = vroad[m_hazardRow];
-        glm::vec3 const fwd = glm::length(vr.forward) > 1e-4f ? glm::normalize(vr.forward) : glm::vec3(0, 0, 1);
         glm::vec3 const up = glm::length(vr.normal) > 1e-4f ? glm::normalize(vr.normal) : glm::vec3(0, 1, 0);
+        glm::vec3 rawFwd = glm::length(vr.forward) > 1e-4f ? glm::normalize(vr.forward) : glm::vec3(0, 0, 1);
+        if (reversed) rawFwd = -rawFwd;
+        // 用真实相邻 vroad 位置差分强校验前进方向符号，彻底杜绝任意赛道局部 forward 反向导致钉刺带隐身或错位
+        std::size_t const nextRow = static_cast<std::size_t>((static_cast<int>(m_hazardRow) + (reversed ? -1 : 1) + static_cast<int>(n)) % static_cast<int>(n));
+        glm::vec3 const segDir = vroad[nextRow].position - vr.position;
+        if (glm::length(segDir) > 0.05f && glm::dot(rawFwd, segDir) < 0.f) {
+            rawFwd = -rawFwd;
+        }
+        glm::vec3 fwd = rawFwd - up * glm::dot(rawFwd, up);
+        fwd = glm::length(fwd) > 1e-4f ? glm::normalize(fwd) : glm::vec3(0, 0, 1);
+        // OpenGL 相机视角下：面向 fwd、头顶 up 时，cross(fwd, up) 严格指向驾驶员正右侧
         glm::vec3 const right = glm::normalize(glm::cross(fwd, up));
-        float const roadHalfW = std::clamp(std::min(glm::length(vr.leftWall), glm::length(vr.rightWall)) * 0.62f, 3.6f, 5.4f);
-        glm::vec3 const leftPos = vr.position - right * roadHalfW;
-        glm::vec3 const rightPos = vr.position + right * roadHalfW;
-        m_state.hazardLeftWorld = leftPos;
-        m_state.hazardRightWorld = rightPos;
-        m_state.hazardGapCenterWorld = m_state.hazardGapLeft
-            ? glm::mix(leftPos, vr.position, 0.52f)
-            : glm::mix(vr.position, rightPos, 0.52f);
+
+        // 依据赛道真实左右护墙宽度划分「安全缺口」与「钉刺带/警车封堵区」（唯一真值，渲染与判定 100% 统一）
+        float const rawLeft = reversed ? glm::length(vr.rightWall) : glm::length(vr.leftWall);
+        float const rawRight = reversed ? glm::length(vr.leftWall) : glm::length(vr.rightWall);
+        float const leftHalfW = std::clamp(rawLeft * 0.85f, 3.6f, 5.8f);
+        float const rightHalfW = std::clamp(rawRight * 0.85f, 3.6f, 5.8f);
+        float const totalW = leftHalfW + rightHalfW;
+        // 留出宽裕且清晰的通行缺口（占路宽 44%，3.3m~4.5m，宽于任意超跑）
+        float const gapW = std::clamp(totalW * 0.44f, 3.3f, 4.5f);
+
+        float gapLatMin = 0.f, gapLatMax = 0.f;
+        float spikeLatMin = 0.f, spikeLatMax = 0.f;
+        if (m_state.hazardGapLeft) {
+            gapLatMin = -leftHalfW;
+            gapLatMax = -leftHalfW + gapW;
+            spikeLatMin = gapLatMax;
+            spikeLatMax = rightHalfW;
+        } else {
+            spikeLatMin = -leftHalfW;
+            spikeLatMax = rightHalfW - gapW;
+            gapLatMin = spikeLatMax;
+            gapLatMax = rightHalfW;
+        }
+
+        // NFS4Loader 已对 vr.position.y 抬升 0.20m，此处微降 0.14m 使钉刺带紧贴真实路面不悬空
+        glm::vec3 const groundCenter = vr.position - up * 0.14f;
+        m_state.hazardCenterWorld = groundCenter;
+        m_state.hazardFwdDir = fwd;
+        m_state.hazardRightDir = right;
+        m_state.hazardUpDir = up;
+        m_state.hazardLeftWorld = groundCenter - right * leftHalfW;
+        m_state.hazardRightWorld = groundCenter + right * rightHalfW;
+        m_state.spikeStartWorld = groundCenter + right * spikeLatMin;
+        m_state.spikeEndWorld = groundCenter + right * spikeLatMax;
+        m_state.gapStartWorld = groundCenter + right * gapLatMin;
+        m_state.gapEndWorld = groundCenter + right * gapLatMax;
+        m_state.hazardGapCenterWorld = groundCenter + right * ((gapLatMin + gapLatMax) * 0.5f);
+        m_state.spikeLatMin = spikeLatMin;
+        m_state.spikeLatMax = spikeLatMax;
+        m_state.gapLatMin = gapLatMin;
+        m_state.gapLatMax = gapLatMax;
 
         _PoseRoadblockCars(0.f);
         _RebuildExtraRenderList();
 
+        bool const visualGapLeft = Config::get().race.mirroredTrack ? !m_state.hazardGapLeft : m_state.hazardGapLeft;
         if (m_state.beTheCop) {
             _TriggerBanner(kind == PursuitHazardKind::SpikeStrip
                                ? "DISPATCH: SPIKE STRIP ROADBLOCK DEPLOYED AHEAD!"
                                : "DISPATCH: 3D POLICE ROADBLOCK DEPLOYED AHEAD!", 3.2f, true);
         } else if (kind == PursuitHazardKind::SpikeStrip) {
-            _TriggerBanner(m_state.hazardGapLeft ? "SPIKE STRIP ROADBLOCK AHEAD - PASS LEFT!"
-                                                 : "SPIKE STRIP ROADBLOCK AHEAD - PASS RIGHT!", 3.2f, true);
+            _TriggerBanner(visualGapLeft ? "SPIKE STRIP ROADBLOCK AHEAD - PASS LEFT!"
+                                         : "SPIKE STRIP ROADBLOCK AHEAD - PASS RIGHT!", 3.2f, true);
         } else {
-            _TriggerBanner(m_state.hazardGapLeft ? "3D ROADBLOCK AHEAD - PASS LEFT!"
-                                                 : "3D ROADBLOCK AHEAD - PASS RIGHT!", 3.2f, true);
+            _TriggerBanner(visualGapLeft ? "3D ROADBLOCK AHEAD - PASS LEFT!"
+                                         : "3D ROADBLOCK AHEAD - PASS RIGHT!", 3.2f, true);
         }
     }
 
@@ -320,27 +469,44 @@ namespace OpenNFS {
         }
 
         _PoseRoadblockCars(deltaTime);
-        float const dist = _SignedRowDeltaMetres(playerRow, m_hazardRow);
+        if (m_roadblockHitCooldown > 0.f) {
+            m_roadblockHitCooldown = std::max(0.f, m_roadblockHitCooldown - deltaTime);
+        }
+        bool const reversed = Config::get().race.reverseTrack;
+        float const rowDist = (reversed ? -1.f : 1.f) * _SignedRowDeltaMetres(playerRow, m_hazardRow);
+
+        auto &playerCar = *m_racers.front()->vehicle;
+        glm::vec3 const playerPos = playerCar.carBodyModel.position;
+        glm::vec3 const rel = playerPos - m_state.hazardCenterWorld;
+        // 精确 3D 纵向投影距离：到达前 longDist < 0，跨线瞬间 longDist == 0，越过后 longDist > 0
+        float const longDist = glm::dot(rel, m_state.hazardFwdDir);
+        float const latPos = glm::dot(rel, m_state.hazardRightDir);
+        // 当玩家在 45m 以内时用真实 3D 纵向距离，远距（弯道/发夹弯）沿轨道里程显示
+        float const dist = (std::fabs(rowDist) < 48.f) ? -longDist : rowDist;
         m_state.hazardDist = dist;
 
         if (m_state.beTheCop) {
             // 扮演警察模式下：路障真实拦截超速飙车族，使其减速/爆胎便于玩家抓捕！
             for (auto &sp : m_speeders) {
                 if (sp.arrested) continue;
-                float const sDist = _SignedRowDeltaMetres(m_racers[sp.racerIndex]->RoadRow(), m_hazardRow);
-                if (std::fabs(sDist) < std::max(m_avgRowLength * 1.2f, 6.0f)) {
-                    auto &sCar = *m_racers[sp.racerIndex]->vehicle;
+                auto &sCar = *m_racers[sp.racerIndex]->vehicle;
+                glm::vec3 const sRel = sCar.carBodyModel.position - m_state.hazardCenterWorld;
+                float const sLong = glm::dot(sRel, m_state.hazardFwdDir);
+                float const sLat = glm::dot(sRel, m_state.hazardRightDir);
+                if (std::fabs(sLong) < 2.2f && sLat >= m_state.spikeLatMin - 0.8f && sLat <= m_state.spikeLatMax + 0.8f) {
                     if (auto *sim = sCar.GetNFS4Simulation()) {
                         sim->state.collision.body.velocity.x *= 0.25f;
                         sim->state.collision.body.velocity.z *= 0.25f;
-                        sim->state.damage.ApplyZoneImpact(0, 0.35f);
-                        sCar.SyncDamageDeformation();
+                        if (Config::get().race.damageEnabled) {
+                            sim->state.damage.ApplyZoneImpact(0, 0.35f);
+                            sCar.SyncDamageDeformation();
+                        }
                     }
                     _TriggerBanner("SPEEDER HIT ROADBLOCK! MOVE IN TO ARREST!", 3.0f, true);
                     m_hazardTriggered = true;
                 }
             }
-            if ((dist < -45.f && m_hazardTriggered) || dist < -180.f || dist > 480.f) {
+            if ((rowDist < -45.f && m_hazardTriggered) || rowDist < -180.f || rowDist > 480.f) {
                 m_state.hazardKind = PursuitHazardKind::None;
                 m_state.hazardDist = 999.f;
                 _RebuildExtraRenderList();
@@ -348,43 +514,93 @@ namespace OpenNFS {
             return;
         }
 
-        // Hot Pursuit 车手模式：玩家越过路障/钉刺带瞬间进行缺口闪避判定
-        if (!m_hazardTriggered && std::fabs(dist) < std::max(m_avgRowLength * 1.15f, 5.5f)) {
-            m_hazardTriggered = true;
-            auto &playerCar = *m_racers.front()->vehicle;
-            glm::vec3 const playerPos = playerCar.carBodyModel.position;
-            float const gapDist = glm::distance(glm::vec2(playerPos.x, playerPos.z),
-                                                glm::vec2(m_state.hazardGapCenterWorld.x, m_state.hazardGapCenterWorld.z));
-            bool const dodged = (gapDist <= 3.6f);
-            if (!dodged) {
+        // 1. 路障 3D 警车实体 2D SAT 精确 OBB 碰撞（所见即所得，撞警车反弹车损，走缺口零空气墙）
+        if (std::fabs(rowDist) < 28.f && std::fabs(longDist) < 12.f) {
+            LocalBox const pBox = ComputeLocalBox(playerCar);
+            Obb2D const playerObb = BuildWorldObb2D(playerCar, pBox);
+            for (auto const &rbCar : m_roadblockCars) {
+                if (!rbCar) continue;
+                Obb2D const copObb = BuildWorldObb2D(*rbCar, ComputeLocalBox(*rbCar));
+                glm::vec2 normalXZ{};
+                float pen = 0.f;
+                if (!IntersectObb2D(playerObb, copObb, normalXZ, pen)) continue;
+
+                float const sepDist = std::min(pen + 0.04f, 1.35f);
+                glm::vec2 const pushXZ = normalXZ * sepDist;
                 if (auto *sim = playerCar.GetNFS4Simulation()) {
-                    if (m_state.hazardKind == PursuitHazardKind::SpikeStrip) {
-                        sim->state.damage.wheels.fill(0.95f);
-                        sim->state.damage.suspension.fill(std::max(sim->state.damage.suspension[0], 0.45f));
-                        sim->state.damage.ApplyZoneImpact(0, 0.30f);
-                        sim->state.damage.ApplyZoneImpact(1, 0.30f);
-                        sim->state.collision.body.velocity.x *= 0.42f;
-                        sim->state.collision.body.velocity.z *= 0.42f;
-                        m_state.spikeHit = true;
-                        _TriggerBanner("TIRES BLOWN BY SPIKE STRIP!", 3.2f, true);
-                    } else {
-                        sim->state.damage.ApplyZoneImpact(0, 0.48f);
-                        sim->state.damage.ApplyZoneImpact(1, 0.48f);
-                        sim->state.damage.engine = std::clamp(sim->state.damage.engine + 0.25f, 0.f, 1.f);
-                        sim->state.collision.body.velocity.x *= 0.35f;
-                        sim->state.collision.body.velocity.z *= 0.35f;
+                    sim->state.collision.body.position.x -= pushXZ.x;
+                    sim->state.collision.body.position.z += pushXZ.y;
+                    glm::vec2 const vR(-sim->state.collision.body.velocity.x, sim->state.collision.body.velocity.z);
+                    float const vn = glm::dot(vR, normalXZ);
+                    if (vn < 0.f) {
+                        glm::vec2 const vNew = vR + normalXZ * (-1.32f * vn);
+                        sim->state.collision.body.velocity.x = -vNew.x;
+                        sim->state.collision.body.velocity.z =  vNew.y;
+                        sim->state.handling.input.velocity.x = -vNew.x;
+                        sim->state.handling.input.velocity.z =  vNew.y;
+                    }
+                    if (m_roadblockHitCooldown <= 0.f) {
+                        m_roadblockHitCooldown = 0.75f;
+                        m_hazardTriggered = true;
+                        if (Config::get().race.damageEnabled) {
+                            sim->state.damage.ApplyZoneImpact(0, 0.42f);
+                            sim->state.damage.ApplyZoneImpact(1, 0.42f);
+                            sim->state.damage.engine = std::clamp(sim->state.damage.engine + 0.18f, 0.f, 1.f);
+                            playerCar.SyncDamageDeformation();
+                        }
                         _TriggerBanner("ROADBLOCK IMPACT!", 2.5f, true);
                     }
-                    playerCar.SyncDamageDeformation();
                 }
-            } else {
-                _TriggerBanner(m_state.hazardKind == PursuitHazardKind::SpikeStrip ? "SPIKE STRIP EVADED!" : "ROADBLOCK CLEARED!", 2.0f, false);
             }
         }
 
-        if (dist < -35.f || dist > 380.f) {
+        // 2. 钉刺带精确过线横向区间判定（彻底消除 5.5m 提前误判与走缺口被扎胎！）
+        if (std::fabs(rowDist) < 30.f) {
+            bool const crossedPlane = m_prevHazardLongInit && (m_prevHazardLongDist < 0.f && longDist >= 0.f);
+            bool const onStripBand = (std::fabs(longDist) <= 0.68f);
+            if (!m_hazardTriggered) {
+                if (m_state.hazardKind == PursuitHazardKind::SpikeStrip && (crossedPlane || onStripBand)) {
+                    // 玩家车轮有效半宽 0.56m（真实轮距约 0.72m，留出 0.16m 边界友好容差）：
+                    // 仅当车轮区间真实压上 [spikeLatMin, spikeLatMax] 才扎胎，走安全缺口 100% 绝不误刺！
+                    constexpr float kTireHalfW = 0.56f;
+                    bool const hitSpike = (latPos + kTireHalfW > m_state.spikeLatMin) &&
+                                          (latPos - kTireHalfW < m_state.spikeLatMax);
+                    if (hitSpike) {
+                        m_hazardTriggered = true;
+                        if (auto *sim = playerCar.GetNFS4Simulation()) {
+                            if (Config::get().race.damageEnabled) {
+                                sim->state.damage.wheels.fill(0.95f);
+                                sim->state.damage.suspension.fill(std::max(sim->state.damage.suspension[0], 0.45f));
+                                sim->state.damage.ApplyZoneImpact(0, 0.28f);
+                                sim->state.damage.ApplyZoneImpact(1, 0.28f);
+                                playerCar.SyncDamageDeformation();
+                            }
+                            sim->state.collision.body.velocity.x *= 0.44f;
+                            sim->state.collision.body.velocity.z *= 0.44f;
+                        }
+                        m_state.spikeHit = true;
+                        _TriggerBanner("TIRES BLOWN BY SPIKE STRIP!", 3.2f, true);
+                        LOG(INFO) << "[Pursuit] SpikeStrip HIT long=" << longDist << " lat=" << latPos
+                                  << " spike=[" << m_state.spikeLatMin << "," << m_state.spikeLatMax << "]";
+                    } else if (crossedPlane || longDist >= 0.45f) {
+                        m_hazardTriggered = true;
+                        _TriggerBanner("SPIKE STRIP EVADED!", 2.2f, false);
+                        LOG(INFO) << "[Pursuit] SpikeStrip EVADED long=" << longDist << " lat=" << latPos
+                                  << " gap=[" << m_state.gapLatMin << "," << m_state.gapLatMax << "]";
+                    }
+                } else if (m_state.hazardKind == PursuitHazardKind::Roadblock && longDist > 4.2f) {
+                    m_hazardTriggered = true;
+                    _TriggerBanner("ROADBLOCK CLEARED!", 2.2f, false);
+                }
+            }
+            m_prevHazardLongDist = longDist;
+            m_prevHazardLongInit = true;
+        }
+
+        if (rowDist < -38.f || rowDist > 380.f) {
             m_state.hazardKind = PursuitHazardKind::None;
             m_state.hazardDist = 999.f;
+            m_prevHazardLongInit = false;
             _RebuildExtraRenderList();
         }
     }

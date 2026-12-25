@@ -1,6 +1,7 @@
 #include "CareerManager.h"
 
 #include "../Util/Logger.h"
+#include "../Util/Localization.h"
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
@@ -44,25 +45,26 @@ namespace OpenNFS {
     void CareerManager::_InitCatalogAndEvents() {
         m_catalog = {
             // Class B（入门跑车）
-            {"bz3r", "BMW Z3 Roadster",         CarClass::B,   28000,  58, 56, 66},
-            {"mslk", "Mercedes SLK 230",        CarClass::B,   32000,  61, 59, 64},
+            {"bz3r", "BMW Z3 Roadster 2.8",       CarClass::B,   28000,  58, 56, 66},
+            {"mslk", "Mercedes-Benz SLK 230",     CarClass::B,   32000,  61, 59, 64},
             // Class A（肌肉/中级跑车）
-            {"ccam", "Chevrolet Camaro Z28",    CarClass::A,   42000,  69, 68, 63},
-            {"pfir", "Pontiac Firebird T/A",    CarClass::A,   44000,  70, 69, 64},
-            {"jxkr", "Jaguar XKR",              CarClass::A,   62000,  75, 73, 72},
-            {"ccor", "Chevrolet Corvette C5",   CarClass::A,   68000,  78, 77, 74},
-            {"bcam", "Bonus Chevrolet Camaro",  CarClass::A,   76000,  80, 79, 73},
+            {"ccam", "Chevrolet Camaro Z28",      CarClass::A,   42000,  69, 68, 63},
+            {"pfir", "Pontiac Firebird T/A",      CarClass::A,   44000,  70, 69, 64},
+            {"jxkr", "Jaguar XKR Coupe",          CarClass::A,   62000,  75, 73, 72},
+            {"ccor", "Chevrolet Corvette C5",     CarClass::A,   68000,  78, 77, 74},
+            {"bcam", "Bonus Chevrolet Camaro",    CarClass::A,   76000,  80, 79, 73},
             // Class AA（超级跑车）
-            {"bmw5", "BMW M5",                  CarClass::AA,  95000,  82, 81, 80},
-            {"p911", "Porsche 911 Turbo",       CarClass::AA, 135000,  87, 88, 86},
-            {"fm50", "Ferrari 550 Maranello",   CarClass::AA, 175000,  90, 89, 85},
-            {"ldia", "Lamborghini Diablo SV",   CarClass::AA, 210000,  93, 91, 84},
-            {"ff50", "Ferrari F50",             CarClass::AA, 260000,  94, 95, 90},
-            {"b911", "Bonus Porsche 911",       CarClass::AA, 280000,  95, 94, 91},
-            // Class AAA（终极神车）
-            {"mclk", "Mercedes CLK-GTR",        CarClass::AAA, 420000, 97, 97, 96},
-            {"mcf1", "McLaren F1 GTR",          CarClass::AAA, 520000, 99, 99, 97},
-            {"elni", "La Nina Prototype",       CarClass::AAA, 600000, 100, 100, 99},
+            {"bmw5", "BMW M5 (E39)",              CarClass::AA,  95000,  82, 81, 80},
+            {"p911", "Porsche 911 Turbo",         CarClass::AA, 135000,  87, 88, 86},
+            {"fm50", "Ferrari 550 Maranello",     CarClass::AA, 175000,  90, 89, 85},
+            {"ldia", "Lamborghini Diablo SV",     CarClass::AA, 210000,  93, 91, 84},
+            {"ff50", "Ferrari F50",               CarClass::AA, 260000,  94, 95, 90},
+            {"b911", "Bonus Porsche 911 Turbo",   CarClass::AA, 280000,  95, 94, 91},
+            // Class AAA（终极神车与隐藏概念超跑）
+            {"mclk", "Mercedes-Benz CLK-GTR",     CarClass::AAA, 420000, 97, 97, 96},
+            {"mcf1", "McLaren F1 GTR",            CarClass::AAA, 520000, 99, 99, 97},
+            {"elni", "La Nina Prototype",         CarClass::AAA, 600000, 100, 100, 99},
+            {"knoc", "Phantom Prototype",         CarClass::AAA, 640000, 100, 100, 100},
         };
 
         m_events = {
@@ -389,7 +391,7 @@ namespace OpenNFS {
         m_garage.push_back(car);
         m_selectedGarageIdx = static_cast<int>(m_garage.size()) - 1;
         Save();
-        feedbackOut = std::format("Purchased {} for ${}!", spec->name, spec->price);
+        feedbackOut = std::format("Purchased {} for ${}!", Loc::CarName(spec->id, spec->name), spec->price);
         return true;
     }
 
@@ -405,7 +407,7 @@ namespace OpenNFS {
         m_garage.erase(m_garage.begin() + m_selectedGarageIdx);
         m_selectedGarageIdx = std::clamp(m_selectedGarageIdx, 0, static_cast<int>(m_garage.size()) - 1);
         Save();
-        feedbackOut = std::format("Sold {} for +${}!", spec ? spec->name : car.carId, value);
+        feedbackOut = std::format("Sold {} for +${}!", Loc::CarName(car.carId, spec ? spec->name : car.carId), value);
         return true;
     }
 
@@ -426,7 +428,7 @@ namespace OpenNFS {
         Save();
         auto const *spec = FindCatalogCar(car.carId);
         feedbackOut = std::format("{} upgraded to Level {} (-${})! Power, grip & speed boosted.",
-                                  spec ? spec->name : car.carId, car.upgradeLevel, cost);
+                                  Loc::CarName(car.carId, spec ? spec->name : car.carId), car.upgradeLevel, cost);
         return true;
     }
 
@@ -530,14 +532,15 @@ namespace OpenNFS {
         }
         Save();
         if (ev->seriesType == SeriesType::Tournament) {
+            std::string const tid = CurrentTrackForEvent(*ev);
             feedbackOut = std::format("Tournament Round {}/{} on {}!",
-                                      m_activeSeries.roundIndex + 1, m_activeSeries.totalRounds, CurrentTrackForEvent(*ev));
+                                      m_activeSeries.roundIndex + 1, m_activeSeries.totalRounds, Loc::TrackName(tid, tid));
         } else if (ev->seriesType == SeriesType::Knockout) {
             feedbackOut = std::format("Knockout Round {}/{} ({} cars) - Do NOT finish last!",
                                       m_activeSeries.roundIndex + 1, m_activeSeries.totalRounds, m_activeSeries.remainingRacers);
         } else {
             feedbackOut = ev->isHighStakes
-                ? std::format("HIGH STAKES STARTED! Beat {} to win their car!", ev->stakeCarId)
+                ? std::format("HIGH STAKES STARTED! Beat {} to win their car!", Loc::CarName(ev->stakeCarId, ev->stakeCarId))
                 : std::format("Entered {} (-${} fee).", ev->name, ev->entryFee);
         }
         return true;
@@ -614,8 +617,9 @@ namespace OpenNFS {
                 } else {
                     s.headline = std::format("TOURNAMENT ROUND {}/{}  #{} (+{} PTS)",
                                              roundFinished, totalRounds, playerPos, earnedPts);
+                    std::string const nextTid = CurrentTrackForEvent(*ev);
                     s.detail = std::format("Standings: YOU {} pts vs RIVAL {} pts  |  Next: {}  (Repair/Tune in Career Hub)",
-                                           m_activeSeries.playerPoints, m_activeSeries.rivalTopPoints, CurrentTrackForEvent(*ev));
+                                           m_activeSeries.playerPoints, m_activeSeries.rivalTopPoints, Loc::TrackName(nextTid, nextTid));
                 }
             } else {
                 // 8 轮 Knockout 末位淘汰赛：末位直接淘汰，非末位晋级下一轮且参赛人数减 1
@@ -644,7 +648,7 @@ namespace OpenNFS {
                             reward.wonByPinkSlip = true;
                             m_garage.push_back(reward);
                             auto const *spec = FindCatalogCar(ev->stakeCarId);
-                            bonusText = std::format(" + BONUS CAR {}!", spec ? spec->name : ev->stakeCarId);
+                            bonusText = std::format(" + BONUS CAR {}!", Loc::CarName(ev->stakeCarId, spec ? spec->name : ev->stakeCarId));
                         }
                         s.headline = std::format("8-ROUND KNOCKOUT CHAMPION! +${}{}", s.prizeEarned, bonusText);
                         s.detail = std::format("Survived all {} rounds undefeated! Balance: ${}", totalRounds, m_cash);
@@ -655,8 +659,9 @@ namespace OpenNFS {
                         s.prizeEarned = roundBonus;
                         s.headline = std::format("KNOCKOUT ROUND {}/{} SURVIVED! (#{}, +${})",
                                                  roundFinished, totalRounds, playerPos, roundBonus);
+                        std::string const nextTid = CurrentTrackForEvent(*ev);
                         s.detail = std::format("{} cars left! Next track: {}  (Return to Career Hub to continue)",
-                                               m_activeSeries.remainingRacers, CurrentTrackForEvent(*ev));
+                                               m_activeSeries.remainingRacers, Loc::TrackName(nextTid, nextTid));
                     }
                 }
             }
@@ -691,7 +696,7 @@ namespace OpenNFS {
             auto const *ownSpec = FindCatalogCar(activeCar.carId);
             if (wonFirst) {
                 s.pinkSlipWon = true;
-                s.pinkSlipCarName = prizeSpec ? prizeSpec->name : ev->stakeCarId;
+                s.pinkSlipCarName = Loc::CarName(ev->stakeCarId, prizeSpec ? prizeSpec->name : ev->stakeCarId);
                 ++m_pinkSlipsWon;
                 if (m_garage.size() < 12) {
                     OwnedCar trophyCar{};
@@ -712,7 +717,7 @@ namespace OpenNFS {
                 s.detail = std::format("Added {} to your garage + ${} prize! Cash: ${}", s.pinkSlipCarName, s.prizeEarned, m_cash);
             } else {
                 s.pinkSlipLost = true;
-                s.pinkSlipCarName = ownSpec ? ownSpec->name : activeCar.carId;
+                s.pinkSlipCarName = Loc::CarName(activeCar.carId, ownSpec ? ownSpec->name : activeCar.carId);
                 ++m_pinkSlipsLost;
                 if (m_garage.size() > 1) {
                     m_garage.erase(m_garage.begin() + m_selectedGarageIdx);

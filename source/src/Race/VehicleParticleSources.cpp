@@ -30,12 +30,14 @@ namespace OpenNFS {
                     touching, s.handling.powertrain.wheelspin != 0};
                 Emit(tick, input);
             }
-            // 引擎/车头受损超过阈值时，引擎盖实时喷出灰黑烟雾
-            float const smokeSeverity = std::max(s.damage.engine, std::max(s.damage.bodyZones[0], s.damage.bodyZones[1]) * 0.85f);
-            if (smokeSeverity >= 0.28f) {
-                glm::vec3 const hoodPos = racer->vehicle->carBodyModel.position +
-                    racer->vehicle->carBodyModel.orientation * glm::vec3(0.f, 0.35f, racer->vehicle->assetData.metadata.nfs4RearEngine ? -1.35f : 1.35f);
-                EmitEngineSmoke(tick, hoodPos, {-body.velocity.x, body.velocity.y, body.velocity.z}, smokeSeverity);
+            // 引擎/车头受损超过阈值且车损开关开启时，引擎盖实时喷出灰黑烟雾
+            if (Config::get().race.damageEnabled) {
+                float const smokeSeverity = std::max(s.damage.engine, std::max(s.damage.bodyZones[0], s.damage.bodyZones[1]) * 0.85f);
+                if (smokeSeverity >= 0.28f) {
+                    glm::vec3 const hoodPos = racer->vehicle->carBodyModel.position +
+                        racer->vehicle->carBodyModel.orientation * glm::vec3(0.f, 0.35f, racer->vehicle->assetData.metadata.nfs4RearEngine ? -1.35f : 1.35f);
+                    EmitEngineSmoke(tick, hoodPos, {-body.velocity.x, body.velocity.y, body.velocity.z}, smokeSeverity);
+                }
             }
         }
     }

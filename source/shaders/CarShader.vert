@@ -17,6 +17,7 @@ flat out uint polyFlag;
 // CSM outputs
 out vec3 fragPosWorldSpace;
 out float clipSpaceZ;
+out float vFogAmount;
 
 // Values that stay constant for the whole mesh.
 uniform mat4 projectionMatrix, viewMatrix, transformationMatrix;
@@ -39,6 +40,7 @@ void main(){
     // Calculate view space position for cascade selection
     vec4 viewSpacePos = viewMatrix * worldPosition;
     clipSpaceZ = -viewSpacePos.z;  // Positive view-space depth
+    vFogAmount = showroom ? 0.0 : ComputeFogAmount(clipSpaceZ);
 
     // Output position of the vertex, in clip space : MVP * position
     gl_Position = projectionMatrix * viewSpacePos;

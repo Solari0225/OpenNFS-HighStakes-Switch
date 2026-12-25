@@ -13,6 +13,15 @@ namespace OpenNFS {
         return data.data();
     }
 
+    bool GLTexture::HasCutoutAlpha(uint8_t const threshold) const {
+        for (size_t i = 3; i < data.size(); i += 4) {
+            if (data[i] < threshold) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     GLTexture GLTexture::LoadTexture(NFSVersion const tag, LibOpenNFS::TrackTextureAsset const &source) {
         // If texture asset already has pixel data (from direct FSH loading), use it directly
         if (source.HasPixelData()) {
@@ -194,10 +203,19 @@ namespace OpenNFS {
 
         glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
         glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+#ifdef GL_TEXTURE_LOD_BIAS
+        // 轻度负 LOD Bias (-0.35)：配合 4x 各向异性过滤，让中远景柏油标线、护栏与路牌显著更锐利不糊
+        glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_LOD_BIAS, -0.35f);
+#endif
         if (GLEW_EXT_texture_filter_anisotropic) {
             GLfloat maxAniso = 1.f;
             glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &maxAniso);
+#ifdef __SWITCH__
+            // Switch 端使用 4x AF：路面锐利无糊的同时大幅降低大倾角纹理采样带宽
+            glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, std::clamp(maxAniso, 1.f, 4.f));
+#else
             glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, std::clamp(maxAniso, 1.f, 16.f));
+#endif
         }
 
         // Unbind texture

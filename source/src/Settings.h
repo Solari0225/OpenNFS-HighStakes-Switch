@@ -15,10 +15,13 @@ namespace OpenNFS {
     };
     struct DisplaySettings {
         HudTheme hudTheme{HudTheme::Automatic};
-        bool analogHud{}, rearViewMirror{true}, raceHud{true}, metricHud{true};
+        bool analogHud{true}, rearViewMirror{true}, raceHud{true}, metricHud{true};
+        int hudLayout{1};      // 1=原版经典右下大表盘(hud1.pos), 0=原版顶部双小表盘(hud0.pos)
+        int damageHudStyle{0}; // 0=原版四槽条形车损(damb), 1=原版图标百分比(dami)
         bool legacyMinimap{}, debugOverlay{};
         // 第三方与 3dfx Glide HD 增强选项 + 双语切换
-        bool chineseLanguage{false}; // false=English (默认), true=简体中文
+        bool chineseLanguage{false};        // false=English, true=简体中文（Switch 端默认按系统语言自动分配）
+        bool languageManualOverride{false}; // true=用户在游戏内手动指定了与系统不同的语言
         bool glide3dfxMode{true};    // true=3dfx Glide HD (默认), false=Modern 3D
         int glideFogStyle{1};        // 0=Off, 1=3dfx Classic(1.0x), 2=HD Widescreen(2.2x), 3=Exclude Clouds
         bool glideDither{false};     // 3dfx Voodoo 4x4 16-bit 复古色阶抖动
@@ -40,6 +43,7 @@ namespace OpenNFS {
         bool hotPursuit{false};
         bool beTheCop{false};
         bool trafficEnabled{true};
+        bool damageEnabled{true};
         bool reverseTrack{false};
         bool mirroredTrack{false};
         // 4 项车辆调校滑块（0.0 ~ 1.0，0.5 为原厂默认）

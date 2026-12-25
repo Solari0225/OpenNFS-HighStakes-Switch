@@ -573,7 +573,15 @@ namespace OpenNFS {
                 glBindTexture(GL_TEXTURE_2D, renderInfo.textureID);
                 GLfloat maxAniso = 1.f;
                 glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &maxAniso);
+#ifdef __SWITCH__
+                // Switch 端统一采用 4x AF + -0.25 LOD Bias：14 车同屏大幅降低显存采样带宽，同时车标与拉花更锐利
+                glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, std::clamp(maxAniso, 1.f, 4.f));
+#else
                 glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, std::clamp(maxAniso, 1.f, 16.f));
+#endif
+#ifdef GL_TEXTURE_LOD_BIAS
+                glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_LOD_BIAS, -0.25f);
+#endif
                 glBindTexture(GL_TEXTURE_2D, prevTex);
             }
         } else if (assetData.tag == NFSVersion::MCO) {
@@ -916,6 +924,13 @@ namespace OpenNFS {
 
     void Car::SyncDamageDeformation() {
         if (!m_nfs4Simulation) return;
+        if (!Config::get().race.damageEnabled) {
+            carBodyModel.ResetDamageDeformation();
+            for (auto &misc : miscModels) {
+                if (misc.enabled && misc.HasDamageMesh()) misc.ResetDamageDeformation();
+            }
+            return;
+        }
         auto const &zones = m_nfs4Simulation->state.damage.bodyZones;
         glm::vec3 half = assetData.metadata.nfs4ModelHalfSize;
         if (half.x < 0.2f || half.z < 0.5f) {
@@ -930,18 +945,24 @@ namespace OpenNFS {
     }
 
     float Car::OverallDamage() const {
+        if (!Config::get().race.damageEnabled) return 0.f;
         if (m_nfs4Simulation) return m_nfs4Simulation->state.damage.OverallDamage();
         return 0.f;
     }
 
     std::array<float, 6> Car::DamageZones() const {
+        if (!Config::get().race.damageEnabled) return {};
         if (m_nfs4Simulation) return m_nfs4Simulation->state.damage.bodyZones;
         return {};
     }
 
     void Car::ApplyExternalDamage(float uniformLevel) {
         if (m_nfs4Simulation) {
-            m_nfs4Simulation->state.damage.SetUniformDamage(uniformLevel);
+            if (!Config::get().race.damageEnabled) {
+                m_nfs4Simulation->state.damage.RepairAll();
+            } else {
+                m_nfs4Simulation->state.damage.SetUniformDamage(uniformLevel);
+            }
             SyncDamageDeformation();
         }
     }

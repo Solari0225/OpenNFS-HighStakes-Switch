@@ -46,13 +46,25 @@ namespace OpenNFS {
         float roadblockCooldown{0.f};
         float chopperCooldown{0.f};
 
-        // 3D 路障/钉刺带世界坐标
+        // 3D 路障/钉刺带唯一真值世界坐标（渲染与物理碰撞 100% 共用）
         PursuitHazardKind hazardKind{PursuitHazardKind::None};
         float hazardDist{999.f};
         bool hazardGapLeft{true};
+        glm::vec3 hazardCenterWorld{};
+        glm::vec3 hazardFwdDir{0.f, 0.f, 1.f};
+        glm::vec3 hazardRightDir{1.f, 0.f, 0.f};
+        glm::vec3 hazardUpDir{0.f, 1.f, 0.f};
         glm::vec3 hazardLeftWorld{};
         glm::vec3 hazardRightWorld{};
+        glm::vec3 spikeStartWorld{};
+        glm::vec3 spikeEndWorld{};
+        glm::vec3 gapStartWorld{};
+        glm::vec3 gapEndWorld{};
         glm::vec3 hazardGapCenterWorld{};
+        float spikeLatMin{0.f};
+        float spikeLatMax{0.f};
+        float gapLatMin{0.f};
+        float gapLatMax{0.f};
 
         // 3D 警用直升机追光状态
         bool chopperActive{false};
@@ -138,6 +150,9 @@ namespace OpenNFS {
 
         unsigned m_hazardRow{0};
         bool m_hazardTriggered{false};
+        bool m_prevHazardLongInit{false};
+        float m_prevHazardLongDist{0.f};
+        float m_roadblockHitCooldown{0.f};
         float m_hazardCooldown{14.f};
         float m_ticketImmunity{0.f};
         float m_evadeSeconds{0.f};

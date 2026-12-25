@@ -4,6 +4,7 @@
 #include "../UI/UIManager.h"
 #include "../UI/UIShape.h"
 #include "../Scene/NFS4TrackIdentity.h"
+#include "../Util/Localization.h"
 #include "MenuCatalog.h"
 #include <Shared/FSH/FshArchive.h>
 
@@ -12,7 +13,8 @@ namespace OpenNFS {
     class RaceLoadingScreen {
       public:
         RaceLoadingScreen(NFSVersion version, std::string const &track) : m_ui("../resources/ui/menu/layout/raceLoading.json", {}) {
-            m_ui.SetText("loadingTrack", TrackMenuValue(version, track, "name", track));
+            std::string const displayTrack = Loc::TrackName(track, TrackMenuValue(version, track, "name", track));
+            m_ui.SetText("loadingTrack", displayTrack);
             std::string path;
             if (version == NFSVersion::NFS_4) {
                 try {
@@ -30,16 +32,24 @@ namespace OpenNFS {
                     if (!image && !archive.Textures().empty()) image = &archive.Textures().front();
                     if (image) {
                         auto const pixels = image->ToRGBA();
+                        glActiveTexture(GL_TEXTURE0);
                         glGenTextures(1, &m_texture);
                         glBindTexture(GL_TEXTURE_2D, m_texture);
+                        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+                        glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+                        glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+                        glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
                         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, image->Width(), image->Height(), 0, GL_RGBA, GL_UNSIGNED_BYTE,
                                      pixels.data());
                         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
                         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
                         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
                         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-                        auto target = std::static_pointer_cast<UIImage>(m_ui.GetElementWithID("loadingArt"));
-                        target->resource = UIResource{m_texture, image->Width(), image->Height()};
+                        glBindTexture(GL_TEXTURE_2D, 0);
+                        if (auto target = std::dynamic_pointer_cast<UIImage>(m_ui.GetElementWithID("loadingArt"))) {
+                            target->resource = UIResource{m_texture, image->Width(), image->Height()};
+                            target->visible = true;
+                        }
                     }
                 }
             }
@@ -56,10 +66,12 @@ namespace OpenNFS {
             constexpr char const *labels[]{"Loading track", "Loading player car", "Preparing opponents and race", "Ready"};
             auto const stage = std::min(completedStages, 3u);
             m_ui.SetText("loadingStatus", labels[stage]);
-            auto fill = std::static_pointer_cast<UIShape>(m_ui.GetElementWithID("loadingFill"));
-            auto bar = std::static_pointer_cast<UIShape>(m_ui.GetElementWithID("loadingBar"));
-            fill->width = bar->width * float(stage) / 3.f;
-            fill->visible = stage != 0;
+            auto fill = std::dynamic_pointer_cast<UIShape>(m_ui.GetElementWithID("loadingFill"));
+            auto bar = std::dynamic_pointer_cast<UIShape>(m_ui.GetElementWithID("loadingBar"));
+            if (fill && bar) {
+                fill->width = bar->width * float(stage) / 3.f;
+                fill->visible = stage != 0;
+            }
             m_ui.Render();
         }
 

@@ -98,18 +98,8 @@ namespace {
             return false;
         }
 
-        static EGLint const msaaConfigAttribs[] = {
-            EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT,
-            EGL_RED_SIZE, 8,
-            EGL_GREEN_SIZE, 8,
-            EGL_BLUE_SIZE, 8,
-            EGL_ALPHA_SIZE, 8,
-            EGL_DEPTH_SIZE, 24,
-            EGL_STENCIL_SIZE, 8,
-            EGL_SAMPLE_BUFFERS, 1,
-            EGL_SAMPLES, 2,
-            EGL_NONE
-        };
+        // Switch Tegra X1 掌机模式 GPU 仅 307.2 MHz、带宽 21.3 GB/s，
+        // 关闭硬件 2x MSAA 可直接省去双倍颜色/深度带宽与每帧全屏 Resolve，帧率大幅跃升且原生 720p/1080p 依然清晰锐利
         static EGLint const configAttribs[] = {
             EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT,
             EGL_RED_SIZE, 8,
@@ -122,10 +112,8 @@ namespace {
         };
         EGLConfig config = nullptr;
         EGLint numConfigs = 0;
-        bool msaaEnabled = false;
-        if (eglChooseConfig(win->display, msaaConfigAttribs, &config, 1, &numConfigs) && numConfigs > 0) {
-            msaaEnabled = true;
-        } else if (!eglChooseConfig(win->display, configAttribs, &config, 1, &numConfigs) || numConfigs == 0) {
+        bool const msaaEnabled = false;
+        if (!eglChooseConfig(win->display, configAttribs, &config, 1, &numConfigs) || numConfigs == 0) {
             std::fprintf(stderr, "[SwitchPlatform] eglChooseConfig failed: 0x%x\n", eglGetError());
             return false;
         }
@@ -256,8 +244,9 @@ GLFWwindow *glfwCreateWindow(int /*width*/, int /*height*/, const char * /*title
         return nullptr;
     }
     g_currentWindow = win;
-    g_cursorX = win->width * 0.5;
-    g_cursorY = win->height * 0.5;
+    // Switch 无实体鼠标：默认光标置于屏外，避免静止虚拟光标悬停在下拉框边缘触发自动滚动
+    g_cursorX = -1000.0;
+    g_cursorY = -1000.0;
     return win;
 }
 
@@ -339,6 +328,7 @@ void glfwPollEvents(void) {
 
     // 掌机触摸屏读取（触摸坐标为 1280x720 基准，缩放到当前窗口尺寸）
     HidTouchScreenState touchState{};
+    bool const prevTouch = g_touchActive;
     g_touchActive = false;
     if (hidGetTouchScreenStates(&touchState, 1) && touchState.count > 0) {
         g_touchActive = true;
@@ -346,12 +336,23 @@ void glfwPollEvents(void) {
         int const h = g_currentWindow ? g_currentWindow->height : 720;
         g_cursorX = static_cast<double>(touchState.touches[0].x) * static_cast<double>(w) / 1280.0;
         g_cursorY = static_cast<double>(touchState.touches[0].y) * static_cast<double>(h) / 720.0;
-    } else if (g_inMenu && (std::fabs(g_analog.rightX) > 0.01f || std::fabs(g_analog.rightY) > 0.01f)) {
+    } else if (g_inMenu && (std::fabs(g_analog.rightX) > 0.08f || std::fabs(g_analog.rightY) > 0.08f)) {
         // 菜单或选车展厅下，右摇杆可微移光标/旋转展厅视角
         int const w = g_currentWindow ? g_currentWindow->width : 1280;
         int const h = g_currentWindow ? g_currentWindow->height : 720;
+        if (g_cursorX < 0.0 || g_cursorY < 0.0) {
+            g_cursorX = w * 0.65;
+            g_cursorY = h * 0.50;
+        }
         g_cursorX = std::clamp(g_cursorX + g_analog.rightX * 14.0, 0.0, static_cast<double>(w));
         g_cursorY = std::clamp(g_cursorY - g_analog.rightY * 14.0, 0.0, static_cast<double>(h));
+    } else if (prevTouch ||
+               (g_inMenu && ((g_buttonsHeld & (HidNpadButton_Up | HidNpadButton_Down | HidNpadButton_Left | HidNpadButton_Right |
+                                               HidNpadButton_A | HidNpadButton_B | HidNpadButton_L | HidNpadButton_R)) != 0 ||
+                             std::fabs(g_analog.steerX) > 0.25f || std::fabs(g_analog.steerY) > 0.25f))) {
+        // 手指松开触摸或使用手柄导航时，立刻将隐藏光标移出屏外，彻底杜绝幽灵光标悬停干扰下拉菜单
+        g_cursorX = -1000.0;
+        g_cursorY = -1000.0;
     }
     g_analog.touchDown = g_touchActive;
     g_analog.touchX = g_cursorX;

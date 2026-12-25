@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <filesystem>
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -62,7 +63,13 @@ namespace OpenNFS {
             LibOpenNFS::Shared::VivArchive archive;
             if (!LibOpenNFS::Shared::VivArchive::Load(archivePath, archive))
                 return false;
+#ifdef __SWITCH__
+            auto const directory = std::string("sdmc:/switch/OpenNFS/assets/menu-models/") + std::string(magic_enum::enum_name(version));
+#else
             auto const directory = std::string("assets/menu-models/") + std::string(magic_enum::enum_name(version));
+#endif
+            std::error_code dirEc;
+            std::filesystem::create_directories(directory, dirEc);
             if (!LibOpenNFS::Shared::VivArchive::ExtractFile(directory, archive, model + ".fce") ||
                 !LibOpenNFS::Shared::VivArchive::ExtractFile(directory, archive, texture))
                 return false;

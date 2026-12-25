@@ -7,10 +7,16 @@
 #include <cmath>
 #include <mutex>
 #include <thread>
+#ifdef __SWITCH__
+#include <switch.h>
+#endif
 
 namespace OpenNFS {
     struct StreamingMusic::Playback final : AudioSource {
         SegmentSelection selectNext;
+        mutable std::mutex switchMutex;
+        SegmentSelection pendingSelection;
+        std::atomic<bool> switchPending{false};
         bool sequential{};
         std::size_t blockOffset{};
         std::unique_ptr<LibOpenNFS::Shared::EaAudioStream> stream;
@@ -38,6 +44,25 @@ namespace OpenNFS {
 
         // Returns false when the ring is full. Called only by the producer.
         bool Fill() {
+            if (switchPending.exchange(false, std::memory_order_acq_rel)) {
+                SegmentSelection nextSel;
+                {
+                    std::lock_guard lock(switchMutex);
+                    nextSel = std::move(pendingSelection);
+                }
+                if (nextSel) {
+                    selectNext = std::move(nextSel);
+                    auto const rate = stream->Format().sampleRate;
+                    auto const segment = selectNext();
+                    auto nextStream = std::make_unique<LibOpenNFS::Shared::EaAudioStream>(segment.path, segment.offset);
+                    if (nextStream->Format().sampleRate == rate) {
+                        stream = std::move(nextStream);
+                        sequential = segment.sequential;
+                        block.clear();
+                        blockOffset = 0;
+                    }
+                }
+            }
             // Interactive music should respond at the next section boundary,
             // without a whole ring of old intensity decisions queued ahead.
             auto const limit = sequential ? PcmQueue::CapacityFrames : std::size_t(stream->Format().sampleRate / 4);
@@ -88,6 +113,10 @@ namespace OpenNFS {
         while (p.Fill()) {} // Prime before the first device callback.
         p.output=std::make_unique<AudioOutput>(p,p.stream->Format().sampleRate,AudioOutput::Category::Music);
         p.worker=std::thread([&p] {
+#ifdef __SWITCH__
+            // 将音乐流解码线程固定至音频辅核 Core 2，避免与 Core 0 主渲染/物理线程争抢缓存
+            svcSetThreadCoreMask(CUR_THREAD_HANDLE, 2, BIT(2));
+#endif
             try {
                 while (!p.stopping.load(std::memory_order_relaxed)) {
                     if (!p.Fill()) std::this_thread::sleep_for(std::chrono::milliseconds(5));
@@ -100,6 +129,14 @@ namespace OpenNFS {
     }
 
     StreamingMusic::~StreamingMusic()=default;
+    void StreamingMusic::SwitchSelection(Selection selectNext) {
+        if (!selectNext || !m_playback) return;
+        std::lock_guard lock(m_playback->switchMutex);
+        m_playback->pendingSelection = SegmentSelection{[sel = std::move(selectNext)]() mutable {
+            return Segment{sel(), 0, true};
+        }};
+        m_playback->switchPending.store(true, std::memory_order_release);
+    }
     void StreamingMusic::SetPaused(bool paused) { m_playback->paused.store(paused,std::memory_order_relaxed); }
     void StreamingMusic::SetVolume(float volume) {
         if (!std::isfinite(volume)) volume=0;

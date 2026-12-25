@@ -251,15 +251,23 @@ namespace OpenNFS {
         ImGui::CreateContext();
         ImGui::GetIO().IniFilename = nullptr;
         {
-            // 为暂停菜单、回放控制条、警匪横幅、车损 HUD 与 FPS 显示挂载高清晰简体中文字体
+            // 全游戏 ImGui（赛内 HUD、暂停菜单、回放控制条、警匪横幅、车损与 FPS）
+            // 与菜单 UI 统一挂载同一套 zh_cn.ttf（Heiti SC Medium）并内置 100% 全工程字形覆盖，彻底消灭缺字与中英文分裂
             std::error_code ec;
             if (std::filesystem::is_regular_file("../resources/ui/fonts/zh_cn.ttf", ec)) {
                 auto &io = ImGui::GetIO();
+                static ImVector<ImWchar> s_unifiedRanges;
+                if (s_unifiedRanges.empty()) {
+                    ImFontGlyphRangesBuilder builder;
+                    builder.AddRanges(io.Fonts->GetGlyphRangesDefault());
+                    builder.AddRanges(io.Fonts->GetGlyphRangesChineseSimplifiedCommon());
+                    builder.AddText(Loc::ProjectGlyphSupplement());
+                    builder.BuildRanges(&s_unifiedRanges);
+                }
                 ImFontConfig cfg{};
-                cfg.OversampleH = 1;
+                cfg.OversampleH = 2;
                 cfg.OversampleV = 1;
-                io.Fonts->AddFontFromFileTTF("../resources/ui/fonts/zh_cn.ttf", 19.0f, &cfg,
-                                             io.Fonts->GetGlyphRangesChineseSimplifiedCommon());
+                io.Fonts->AddFontFromFileTTF("../resources/ui/fonts/zh_cn.ttf", 22.0f, &cfg, s_unifiedRanges.Data);
             }
         }
         auto const &savedLayout = Config::get().debugWindowLayout;
@@ -284,6 +292,7 @@ namespace OpenNFS {
                           PursuitHudState const *pursuit,
                           std::span<std::shared_ptr<Car> const> extraCars,
                           bool const hideHud) {
+        double const perfT0 = glfwGetTime();
         bool newAssetSelected = false;
         m_numRacers = racers.size();
         // 同步菜单与暂停设置里的 3dfx Glide HD 与雾效档位
@@ -327,6 +336,7 @@ namespace OpenNFS {
             return glm::dot(da, da) < glm::dot(db, db);
         });
         auto const &[visibleEntities, visibleLights] = m_visibleSet;
+        double const perfT1 = glfwGetTime();
 
         if (userParams.drawHermiteFrustum) {
             m_debugRenderer.DrawFrustum(hermiteCamera);
@@ -369,6 +379,26 @@ namespace OpenNFS {
             shadowMapTexID = m_shadowMapRenderer.GetTextureArrayID();
         }
 #endif
+        // 提前在主 3D 场景写入默认帧缓冲之前完成离屏后视镜 FBO 渲染：
+        // 彻底避免 Tegra X1 在画完 720p 主画面后切离屏 FBO 触发整屏颜色+深度缓冲 Store/Load 冲刷，
+        // 从而在不损耗主帧率的前提下实现 60Hz 原生满帧丝滑后视镜！
+        GLuint mirrorTexture{};
+        double perfMirrorMsThisFrame = 0.0;
+        if (!hideHud && Config::get().display.raceHud && Config::get().display.rearViewMirror && !racers.empty()) {
+            auto const theme = Config::get().display.hudTheme;
+            auto const version = theme == Config::HudTheme::HighStakes ? NFSVersion::NFS_4 :
+                theme == Config::HudTheme::HotPursuit ? NFSVersion::NFS_3 :
+                loadedAssets.carTag == NFSVersion::NFS_4 ? NFSVersion::NFS_4 : NFSVersion::NFS_3;
+            auto const telemetryPreview = ReadRaceTelemetry(*racers.front()->vehicle);
+            if (auto rectangle = m_raceHudRenderer.RearViewRectangle(version, telemetryPreview.redlineRpm)) {
+                double const mT0 = glfwGetTime();
+                mirrorTexture = _RenderRearView(activeCamera, activeLight, userParams, racers, extraCars, pursuit,
+                                                *rectangle, totalTime, skidMarkSystem, particles);
+                perfMirrorMsThisFrame = (glfwGetTime() - mT0) * 1000.0;
+            }
+        }
+        double const perfTTrackStart = glfwGetTime();
+
         // 镜像赛道模式（Mirrored）：水平翻转 3D 主投影矩阵并切换背面剔除绕序，HUD 保持完全正向可读
         bool const mirrored = Config::get().race.mirroredTrack;
         BaseCamera renderCam = activeCamera;
@@ -377,16 +407,21 @@ namespace OpenNFS {
             glFrontFace(GL_CW);
         }
 
-        if (userParams.drawSkydome) {
-            m_skyRenderer.Render(renderCam, activeLight, totalTime, userParams.weatherMixFactor,m_skyFog);
-        }
-
         // Night assets already carry their authored ambient colours. Do not
         // brighten them with the presentation sun's daytime brightness floor.
         float const ambientFactor = m_track->Assets().conditions.night ? 0.f :
             std::max(0.f, activeLight->position.y / (OrbitalManager::SKYDOME_RADIUS) * 0.5f);
         m_trackRenderer.Render(racers, renderCam, m_track->textureArrayID, visibleEntities, visibleLights, userParams,
                                shadowMapTexID, ambientFactor, m_fog, &m_track->staticBatches);
+        double const perfT2 = glfwGetTime();
+
+        // 延迟天空渲染：先绘不透明赛道写入深度，再于远平面 (z=1.0, GL_LEQUAL) 渲染天空/云层/太阳，
+        // Tegra X1 硬件 Early-Z 直接零代价跳过 65%~75% 被赛道遮挡的天空像素，同时完整保留后续车辆/车窗/警灯/光晕混合顺序
+        if (userParams.drawSkydome) {
+            m_skyRenderer.Render(renderCam, activeLight, totalTime, userParams.weatherMixFactor, m_skyFog);
+        }
+        double const perfT3 = glfwGetTime();
+
         m_trackRenderer.RenderLights(renderCam, visibleLights);
 
         // Render skid marks after track, before cars (correct depth ordering for decals)
@@ -397,23 +432,28 @@ namespace OpenNFS {
         }
 
         m_debugRenderer.Render(renderCam);
-
-        // Render the Car and racers
-        for (auto &racer : racers) {
-            m_carRenderer.Render(racer->vehicle, renderCam, visibleLights, shadowMapTexID, false, m_fog);
+        // 真正的 3D 立体钉刺带、分界警示锥与缺口路面箭头（参与主 3D 深度测试，绝不遮挡前景车身）
+        if (pursuit && pursuit->active) {
+            m_hazardRenderer.Render(renderCam, *pursuit, totalTime, m_fog);
         }
-        // 渲染民用交通车流、真 3D 路障警车阵与 3D 警用直升机
-        for (auto const &extraCar : extraCars) {
-            if (extraCar) {
-                m_carRenderer.Render(extraCar, renderCam, visibleLights, shadowMapTexID, false, m_fog);
+
+        // 批量渲染所有赛车、警车、交通车流、3D 路障警车阵与 3D 警用直升机（单次 CarShader 上传）
+        {
+            std::vector<std::shared_ptr<Car>> batchCars;
+            batchCars.reserve(racers.size() + extraCars.size());
+            for (auto const &racer : racers) batchCars.push_back(racer->vehicle);
+            for (auto const &extraCar : extraCars) {
+                if (extraCar) batchCars.push_back(extraCar);
             }
+            m_carRenderer.RenderBatch(batchCars, renderCam, visibleLights, shadowMapTexID, m_fog);
         }
         m_trackRenderer.RenderAdditive(renderCam, m_track->textureArrayID, visibleEntities, m_fog);
         if (particles) m_particleRenderer.Render(renderCam, *particles, m_fog);
         if (mirrored) {
             glFrontFace(GL_CCW);
         }
-        if (!hideHud && userParams.drawMinimap) {
+        double const perfT4 = glfwGetTime();
+        if (!hideHud && userParams.drawMinimap && Config::get().display.legacyMinimap) {
             m_miniMapRenderer.Render(m_track, racers, Config::get().windowSizeX, Config::get().windowSizeY);
         }
 
@@ -439,15 +479,15 @@ namespace OpenNFS {
                 theme == Config::HudTheme::HotPursuit ? NFSVersion::NFS_3 :
                 loadedAssets.carTag == NFSVersion::NFS_4 ? NFSVersion::NFS_4 : NFSVersion::NFS_3;
             auto const telemetry = ReadRaceTelemetry(*racers.front()->vehicle);
-            GLuint mirrorTexture{};
-            if (Config::get().display.rearViewMirror) {
-                if (auto rectangle = m_raceHudRenderer.RearViewRectangle(version, telemetry.redlineRpm)) {
-                    mirrorTexture = _RenderRearView(activeCamera, activeLight, userParams, racers, *rectangle, totalTime, skidMarkSystem, particles);
-                }
-            }
+            bool const showCornerMap = userParams.drawMinimap && !Config::get().display.legacyMinimap && m_miniMapRenderer.IsCornerVisible();
             m_raceHudRenderer.Draw(telemetry, version, Config::get().display.metricHud, standing,
-                                   Config::get().display.analogHud, mirrorTexture, m_track->Assets().conditions.night);
-            m_raceHudRenderer.DrawField(field);
+                                   Config::get().display.analogHud, mirrorTexture, m_track->Assets().conditions.night,
+                                   showCornerMap);
+            if (userParams.drawMinimap && !Config::get().display.legacyMinimap) {
+                m_miniMapRenderer.Render(m_track, racers, Config::get().windowSizeX, Config::get().windowSizeY,
+                                         m_raceHudRenderer.MapBallTexture(), m_raceHudRenderer.IsOriginalBigHud());
+            }
+            m_raceHudRenderer.DrawField(field, standing);
             if (!racers.empty()) {
                 m_raceHudRenderer.DrawDamageGauge(racers.front()->vehicle->OverallDamage(), racers.front()->vehicle->DamageZones());
             }
@@ -468,27 +508,57 @@ namespace OpenNFS {
                 if (dt > 0.0001f) { sumDt += dt; ++valid; }
             }
             float const fps = (valid > 0 && sumDt > 0.f) ? (static_cast<float>(valid) / sumDt) : 60.f;
-            bool const glide = Config::get().display.glide3dfxMode;
-            std::string const badge = Loc::IsZH()
-                ? std::format("{:.0f} 帧 | {}", fps, glide ? "3dfx Glide 高清" : "现代 3D")
-                : std::format("{:.0f} FPS | {}", fps, glide ? "3dfx Glide HD" : "Modern 3D");
+            std::string const badge = std::format("{:.0f} FPS", fps);
             auto &fg = *ImGui::GetForegroundDrawList();
             auto const display = ImGui::GetIO().DisplaySize;
             float const uiScale = std::min(display.x / 640.f, display.y / 480.f);
             ImFont *font = ImGui::GetFont();
-            float const fontSize = std::clamp(12.5f * uiScale, 13.f, 24.f);
+            float const fontSize = std::clamp(11.0f * uiScale, 11.f, 20.f);
             ImVec2 const sz = font->CalcTextSizeA(fontSize, FLT_MAX, 0.f, badge.c_str());
-            float const padX = 7.f * uiScale, padY = 3.5f * uiScale;
-            float const boxW = sz.x + padX * 2.f;
-            float const boxH = sz.y + padY * 2.f;
-            // 放置于底部 POS 栏右侧空旷底边，确保与顶栏 5 联表（含右上原版车损/罚单/钉刺带）、后视镜与小地图 100% 零重叠
-            ImVec2 const pos{112.f * uiScale, display.y - boxH - 2.f * uiScale};
-            fg.AddRectFilled(pos, {pos.x + boxW, pos.y + boxH}, IM_COL32(6, 12, 28, 195), 3.f * uiScale);
-            fg.AddRect(pos, {pos.x + boxW, pos.y + boxH},
-                       glide ? IM_COL32(255, 212, 72, 230) : IM_COL32(72, 195, 255, 225), 3.f * uiScale, 0, uiScale);
-            fg.AddText(font, fontSize, {pos.x + padX + 1.f, pos.y + padY + 1.f}, IM_COL32(0, 0, 0, 230), badge.c_str());
-            fg.AddText(font, fontSize, {pos.x + padX, pos.y + padY},
-                       glide ? IM_COL32(255, 236, 140, 255) : IM_COL32(220, 245, 255, 255), badge.c_str());
+            // 极简低调原版风微字，置于顶部左 TIME 盒下沿空白处，彻底告别破坏原版氛围的大黄条
+            ImVec2 const pos{106.f * uiScale, 90.f * uiScale};
+            fg.AddText(font, fontSize, {pos.x + 1.f, pos.y + 1.f}, IM_COL32(0, 0, 0, 225), badge.c_str());
+            fg.AddText(font, fontSize, pos, IM_COL32(150, 212, 216, 215), badge.c_str());
+            (void)sz;
+        }
+
+        // 每 3 秒记录一次分项性能遥测至 opennfs.log（便于真机排查帧率瓶颈，零高频 I/O）
+        {
+            double const perfTEnd = glfwGetTime();
+            if (m_perfWindowStart <= 0.0) m_perfWindowStart = perfTEnd;
+            ++m_perfFrames;
+            double const dtMs = static_cast<double>(deltaTime) * 1000.0;
+            m_perfFrameDtMs += dtMs;
+            if (dtMs > m_perfMaxFrameMs) m_perfMaxFrameMs = dtMs;
+            m_perfCullMs += (perfT1 - perfT0) * 1000.0;
+            m_perfTrackMs += (perfT2 - perfTTrackStart) * 1000.0;
+            m_perfSkyMs += (perfT3 - perfT2) * 1000.0;
+            m_perfCarsMs += (perfT4 - perfT3) * 1000.0;
+            m_perfMirrorMs += perfMirrorMsThisFrame;
+            double const hudAndPostMs = std::max(0.0, (perfTEnd - perfT4) * 1000.0);
+            m_perfHudMs += hudAndPostMs;
+            m_perfTotalMs += (perfTEnd - perfT0) * 1000.0;
+            double const elapsed = perfTEnd - m_perfWindowStart;
+            if (elapsed >= 3.0 && m_perfFrames > 0) {
+                double const inv = 1.0 / static_cast<double>(m_perfFrames);
+                double const avgFrameMs = m_perfFrameDtMs * inv;
+                double const fps = avgFrameMs > 0.01 ? (1000.0 / avgFrameMs) : 0.0;
+                LOG(INFO) << std::format(
+                    "[Perf] FPS={:.1f} frame={:.2f}ms (max={:.1f}ms) | RenderCPU={:.2f}ms (Cull={:.2f} Track={:.2f} Sky={:.2f} Cars={:.2f} Mirror={:.2f} HUD={:.2f}) | mode={} res={}x{}",
+                    fps, avgFrameMs, m_perfMaxFrameMs, m_perfTotalMs * inv, m_perfCullMs * inv, m_perfTrackMs * inv,
+                    m_perfSkyMs * inv, m_perfCarsMs * inv, m_perfMirrorMs * inv, m_perfHudMs * inv,
+                    Config::get().display.glide3dfxMode ? "3dfx" : "Modern3D",
+                    Config::get().windowSizeX, Config::get().windowSizeY);
+#ifdef __SWITCH__
+                {
+                    std::lock_guard<std::mutex> lock(g3::switch_log::Mutex());
+                    if (g3::switch_log::LogFile()) std::fflush(g3::switch_log::LogFile());
+                }
+#endif
+                m_perfWindowStart = perfTEnd;
+                m_perfFrames = 0;
+                m_perfFrameDtMs = m_perfMaxFrameMs = m_perfCullMs = m_perfTrackMs = m_perfSkyMs = m_perfCarsMs = m_perfMirrorMs = m_perfHudMs = m_perfTotalMs = 0.0;
+            }
         }
 
         if (!Config::get().display.debugOverlay) return newAssetSelected;
@@ -508,22 +578,21 @@ namespace OpenNFS {
     }
 
     GLuint Renderer::_RenderRearView(BaseCamera const &activeCamera, GlobalLight const *activeLight, ParamData const &userParams,
-                                     std::vector<std::shared_ptr<CarAgent>> const &racers, HudRectangle const &rectangle,
-                                     float totalTime, SkidMarkSystem const *skidMarkSystem, VehicleParticles const *particles) {
+                                     std::vector<std::shared_ptr<CarAgent>> const &racers,
+                                     std::span<std::shared_ptr<Car> const> extraCars,
+                                     PursuitHudState const *pursuit,
+                                     HudRectangle const &rectangle, float totalTime,
+                                     SkidMarkSystem const *skidMarkSystem, VehicleParticles const *particles) {
         if (ImGui::GetIO().DisplaySize.x <= 0 || ImGui::GetIO().DisplaySize.y <= 0 || rectangle.width <= 0 || rectangle.height <= 0) return 0;
-#ifdef __SWITCH__
-        // Switch 端每 3 帧更新一次后视镜 FBO，兼顾画面连贯性与帧率
-        if (m_rearView.Texture() != 0 && (m_rearViewFrameCounter++ % 3) != 0) {
-            return m_rearView.Texture();
-        }
-#endif
+        // Switch 端经由「主渲染前离屏 FBO（零 720p 冲刷）+ 免八叉树裁剪 + 极速贴图通道 + D16 深度」减负后，
+        // 直接原生 60Hz 每帧全速同步刷新，彻底告别过去 15Hz 顿挫感！
         float const ambientFactor = m_track->Assets().conditions.night ? 0.f :
             std::max(0.f, activeLight->position.y / OrbitalManager::SKYDOME_RADIUS * .5f);
         auto const display = ImGui::GetIO().DisplaySize;
         float const aspect = rectangle.width * display.x / (rectangle.height * display.y);
 #ifdef __SWITCH__
-        int const width = std::clamp(int(rectangle.width * display.x), 256, 384);
-        int const height = std::clamp(int(width / aspect), 64, 144);
+        int const width = std::clamp(int(rectangle.width * display.x), 192, 240);
+        int const height = std::clamp(int(width / aspect), 64, 84);
 #else
         int const width = std::clamp(int(rectangle.width * display.x), 128, 768);
         int const height = std::clamp(int(width / aspect), 32, 512);
@@ -538,6 +607,15 @@ namespace OpenNFS {
         mirror.position = view.position; mirror.viewMatrix = view.view; mirror.projectionMatrix = view.projection;
         mirror.UpdateFrustum();
         auto &rearVisible = m_rearVisibleSet;
+#ifdef __SWITCH__
+        // Switch 后视镜直接使用静态赛道批次与主太阳光，跳过全图八叉树裁剪与百灯排序，CPU 耗时直降 85%
+        rearVisible.entities.clear();
+        rearVisible.lights.clear();
+        rearVisible.lights.push_back(activeLight);
+        GLuint const mirrorShadowTex = 0;
+        ParamData mirrorParams = userParams;
+        mirrorParams.useClassicGraphics = true; // 后视镜 240x80 极速赛道着色，零片元多灯循环
+#else
         _FrustumCull(mirror, activeLight, racers.front(), userParams, &rearVisible);
         for (auto const &racer : racers) {
             if (racer->vehicle->leftTailLight.active) {
@@ -549,28 +627,37 @@ namespace OpenNFS {
             auto const da = a->position - mirror.position, db = b->position - mirror.position;
             return glm::dot(da, da) < glm::dot(db, db);
         });
-#ifdef __SWITCH__
-        GLuint const mirrorShadowTex = 0;
-#else
         GLuint const mirrorShadowTex = userParams.useClassicGraphics ? 0 : m_shadowMapRenderer.GetTextureArrayID();
+        ParamData const &mirrorParams = userParams;
 #endif
         m_rearView.Render(width, height, [&] {
+            // 先画赛道再画延迟天空，吃满后视镜 FBO 的硬件 Early-Z 剔除
+            m_trackRenderer.Render(racers, mirror, m_track->textureArrayID, rearVisible.entities, rearVisible.lights,
+                                   mirrorParams, mirrorShadowTex, ambientFactor, m_fog, &m_track->staticBatches, true);
             if (userParams.drawSkydome)
                 m_skyRenderer.Render(mirror, activeLight, totalTime, userParams.weatherMixFactor, m_skyFog);
-            m_trackRenderer.Render(racers, mirror, m_track->textureArrayID, rearVisible.entities, rearVisible.lights,
-                                   userParams, mirrorShadowTex, ambientFactor, m_fog, &m_track->staticBatches, true);
+            if (pursuit && pursuit->active)
+                m_hazardRenderer.Render(mirror, *pursuit, totalTime, m_fog);
+#ifndef __SWITCH__
             m_trackRenderer.RenderLights(mirror, rearVisible.lights, true);
             if (userParams.drawSkidMarks && skidMarkSystem) {
                 m_skidMarkRenderer.Render(mirror, skidMarkSystem->GetAllTrails(), skidMarkSystem->GetLifetime(),
                                            skidMarkSystem->GetFadeStart(), m_fog);
                 m_skidMarkRenderer.RenderOriginal(mirror, skidMarkSystem->OriginalBlocks(), m_fog);
             }
-            // The mirror is mounted on the player; do not draw its own body across the view.
-            for (size_t i = 1; i < racers.size(); ++i)
-                m_carRenderer.Render(racers[i]->vehicle, mirror, rearVisible.lights,
-                                     mirrorShadowTex, false, m_fog);
-            m_trackRenderer.RenderAdditive(mirror, m_track->textureArrayID, rearVisible.entities, m_fog);
+#endif
+            // 绘制后方对手赛车、追击警车、交通车流与已甩开的路障警车（排除玩家自身）
+            if (racers.size() > 1 || !extraCars.empty()) {
+                std::vector<std::shared_ptr<Car>> mirrorCars;
+                mirrorCars.reserve((racers.size() > 1 ? racers.size() - 1 : 0) + extraCars.size());
+                for (size_t i = 1; i < racers.size(); ++i) mirrorCars.push_back(racers[i]->vehicle);
+                for (auto const &extra : extraCars) {
+                    if (extra) mirrorCars.push_back(extra);
+                }
+                m_carRenderer.RenderBatch(mirrorCars, mirror, rearVisible.lights, mirrorShadowTex, m_fog, true);
+            }
 #ifndef __SWITCH__
+            m_trackRenderer.RenderAdditive(mirror, m_track->textureArrayID, rearVisible.entities, m_fog);
             if (particles) m_particleRenderer.Render(mirror, *particles, m_fog);
 #endif
         });

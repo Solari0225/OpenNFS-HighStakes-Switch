@@ -11,7 +11,10 @@
       "type": "image",
       "id": "panT",
       "resource": "nfs4PanT",
-      "position": { "x": 267, "y": 376 },
+      "position": {
+        "x": 267,
+        "y": 376
+      },
       "right": 7,
       "height": 34,
       "sliceLeft": 205,
@@ -22,7 +25,10 @@
       "type": "image",
       "id": "panL",
       "resource": "nfs4PanL",
-      "position": { "x": 254, "y": 66 },
+      "position": {
+        "x": 254,
+        "y": 66
+      },
       "width": 13,
       "height": 325,
       "layer": 55
@@ -31,7 +37,10 @@
       "type": "image",
       "id": "panB",
       "resource": "nfs4PanB",
-      "position": { "x": 267, "y": 35 },
+      "position": {
+        "x": 267,
+        "y": 35
+      },
       "right": 7,
       "height": 12,
       "sliceLeft": 16,
@@ -42,7 +51,10 @@
       "type": "image",
       "id": "panS",
       "resource": "nfs4PanS",
-      "position": { "x": 204, "y": 35 },
+      "position": {
+        "x": 204,
+        "y": 35
+      },
       "width": 63,
       "height": 31,
       "layer": 55
@@ -51,7 +63,10 @@
       "type": "image",
       "id": "panSpinIcon",
       "resource": "nfs4Spin",
-      "position": { "x": 207, "y": 36 },
+      "position": {
+        "x": 207,
+        "y": 36
+      },
       "width": 29,
       "height": 29,
       "layer": 50
@@ -59,7 +74,10 @@
     {
       "type": "shape",
       "id": "showroomViewport",
-      "position": { "x": 268, "y": 48 },
+      "position": {
+        "x": 268,
+        "y": 48
+      },
       "right": 8,
       "height": 328,
       "layer": 100,
@@ -70,7 +88,10 @@
       "id": "title",
       "style": "title",
       "text": "career",
-      "position": { "x": 118, "y": 445 }
+      "position": {
+        "x": 118,
+        "y": 445
+      }
     },
     {
       "type": "textfield",
@@ -78,15 +99,21 @@
       "style": "small",
       "colour": "#FFE46B",
       "text": "CASH: $35,000   TROPHIES: 0/17",
-      "position": { "x": 126, "y": 428 }
+      "position": {
+        "x": 126,
+        "y": 428
+      }
     },
     {
       "type": "textfield",
       "id": "secEvent",
       "style": "eyebrow",
-      "scale": 0.80,
+      "scale": 0.8,
       "text": "1. EVENTS (TOURN / 8-KO / PINK SLIP)",
-      "position": { "x": 10, "y": 402 }
+      "position": {
+        "x": 10,
+        "y": 402
+      }
     },
     {
       "type": "dropdown",
@@ -94,7 +121,10 @@
       "style": "wideDrop",
       "text": "Select Event",
       "onClick": "onCareerEvent",
-      "position": { "x": 6, "y": 378 },
+      "position": {
+        "x": 6,
+        "y": 378
+      },
       "width": 240,
       "entryWidth": 270,
       "tabOrder": 0
@@ -106,7 +136,10 @@
       "scale": 0.88,
       "colour": "#BCE0FF",
       "text": "",
-      "position": { "x": 10, "y": 364 }
+      "position": {
+        "x": 10,
+        "y": 364
+      }
     },
     {
       "type": "textfield",
@@ -115,15 +148,21 @@
       "scale": 0.88,
       "colour": "#FFA86A",
       "text": "Ready",
-      "position": { "x": 10, "y": 350 }
+      "position": {
+        "x": 10,
+        "y": 350
+      }
     },
     {
       "type": "textfield",
       "id": "secGarage",
       "style": "eyebrow",
-      "scale": 0.80,
+      "scale": 0.8,
       "text": "2. MY GARAGE (UPGRADE / REPAIR)",
-      "position": { "x": 10, "y": 328 }
+      "position": {
+        "x": 10,
+        "y": 328
+      }
     },
     {
       "type": "dropdown",
@@ -131,7 +170,10 @@
       "style": "wideDrop",
       "text": "My Car",
       "onClick": "onCareerGarage",
-      "position": { "x": 6, "y": 304 },
+      "position": {
+        "x": 6,
+        "y": 304
+      },
       "width": 240,
       "entryWidth": 264,
       "tabOrder": 1
@@ -143,7 +185,10 @@
       "scale": 0.88,
       "colour": "#CBE4FF",
       "text": "",
-      "position": { "x": 10, "y": 288 }
+      "position": {
+        "x": 10,
+        "y": 288
+      }
     },
     {
       "type": "button",
@@ -151,11 +196,17 @@
       "style": "button",
       "text": "Upgrade",
       "onClick": "onCareerUpgrade",
-      "position": { "x": 6, "y": 262 },
+      "position": {
+        "x": 6,
+        "y": 262
+      },
       "width": 118,
       "height": 18,
-      "textScale": 0.80,
-      "textOffset": { "x": 14, "y": 5 },
+      "textScale": 0.8,
+      "textOffset": {
+        "x": 14,
+        "y": 5
+      },
       "tabOrder": 2
     },
     {
@@ -164,11 +215,17 @@
       "style": "button",
       "text": "Repair",
       "onClick": "onCareerRepair",
-      "position": { "x": 128, "y": 262 },
+      "position": {
+        "x": 128,
+        "y": 262
+      },
       "width": 118,
       "height": 18,
-      "textScale": 0.80,
-      "textOffset": { "x": 14, "y": 5 },
+      "textScale": 0.8,
+      "textOffset": {
+        "x": 14,
+        "y": 5
+      },
       "tabOrder": 3
     },
     {
@@ -177,11 +234,17 @@
       "style": "button",
       "text": "Next Paint",
       "onClick": "onCareerPaint",
-      "position": { "x": 6, "y": 238 },
+      "position": {
+        "x": 6,
+        "y": 238
+      },
       "width": 118,
       "height": 18,
-      "textScale": 0.80,
-      "textOffset": { "x": 14, "y": 5 },
+      "textScale": 0.8,
+      "textOffset": {
+        "x": 14,
+        "y": 5
+      },
       "tabOrder": 4
     },
     {
@@ -190,20 +253,29 @@
       "style": "button",
       "text": "Sell Car",
       "onClick": "onCareerSell",
-      "position": { "x": 128, "y": 238 },
+      "position": {
+        "x": 128,
+        "y": 238
+      },
       "width": 118,
       "height": 18,
-      "textScale": 0.80,
-      "textOffset": { "x": 14, "y": 5 },
+      "textScale": 0.8,
+      "textOffset": {
+        "x": 14,
+        "y": 5
+      },
       "tabOrder": 5
     },
     {
       "type": "textfield",
       "id": "secDealer",
       "style": "eyebrow",
-      "scale": 0.80,
+      "scale": 0.8,
       "text": "3. DEALERSHIP (BUY CARS)",
-      "position": { "x": 10, "y": 212 }
+      "position": {
+        "x": 10,
+        "y": 212
+      }
     },
     {
       "type": "dropdown",
@@ -211,7 +283,10 @@
       "style": "wideDrop",
       "text": "Dealership",
       "onClick": "onCareerDealer",
-      "position": { "x": 6, "y": 188 },
+      "position": {
+        "x": 6,
+        "y": 188
+      },
       "width": 240,
       "entryWidth": 264,
       "tabOrder": 6
@@ -222,11 +297,17 @@
       "style": "button",
       "text": "Buy Car",
       "onClick": "onCareerBuy",
-      "position": { "x": 6, "y": 162 },
+      "position": {
+        "x": 6,
+        "y": 162
+      },
       "width": 148,
       "height": 18,
       "textScale": 0.86,
-      "textOffset": { "x": 16, "y": 5 },
+      "textOffset": {
+        "x": 16,
+        "y": 5
+      },
       "tabOrder": 7
     },
     {
@@ -236,13 +317,19 @@
       "scale": 0.88,
       "colour": "#7EE8A8",
       "text": "Win trophies, upgrade & risk Pink Slips!",
-      "position": { "x": 10, "y": 138 }
+      "position": {
+        "x": 10,
+        "y": 138
+      }
     },
     {
       "type": "image",
       "id": "careerTrophyIcon",
       "resource": "nfs4TrophySlot",
-      "position": { "x": 274, "y": 320 },
+      "position": {
+        "x": 274,
+        "y": 320
+      },
       "width": 44,
       "height": 44,
       "layer": 18
@@ -251,8 +338,14 @@
       "type": "image",
       "id": "careerTrackThumb",
       "resource": "nfs4BgCircuit",
-      "anchor": { "x": 1, "y": 0 },
-      "position": { "x": -146, "y": 308 },
+      "anchor": {
+        "x": 1,
+        "y": 0
+      },
+      "position": {
+        "x": -146,
+        "y": 308
+      },
       "width": 128,
       "height": 60,
       "fit": "contain",
@@ -264,7 +357,10 @@
       "style": "eyebrow",
       "scale": 0.82,
       "text": "",
-      "position": { "x": 278, "y": 384 },
+      "position": {
+        "x": 278,
+        "y": 384
+      },
       "layer": 12
     },
     {
@@ -273,7 +369,10 @@
       "style": "backBtn",
       "text": "Main Menu",
       "onClick": "onPlay",
-      "position": { "x": 16, "y": 9 },
+      "position": {
+        "x": 16,
+        "y": 9
+      },
       "tabOrder": 8
     },
     {
@@ -282,8 +381,14 @@
       "style": "rbMain",
       "text": "START EVENT",
       "onClick": "onCareerStart",
-      "anchor": { "x": 1, "y": 0 },
-      "position": { "x": -408, "y": 5 },
+      "anchor": {
+        "x": 1,
+        "y": 0
+      },
+      "position": {
+        "x": -444,
+        "y": 5
+      },
       "textScale": 0.94,
       "tabOrder": 9
     },
@@ -293,8 +398,14 @@
       "style": "rbSub",
       "text": "Showcase",
       "onClick": "onShowcase",
-      "anchor": { "x": 1, "y": 0 },
-      "position": { "x": -266, "y": 8 },
+      "anchor": {
+        "x": 1,
+        "y": 0
+      },
+      "position": {
+        "x": -280,
+        "y": 9
+      },
       "tabOrder": 10
     },
     {
@@ -303,8 +414,14 @@
       "style": "rbSubRight",
       "text": "Options",
       "onClick": "onSettings",
-      "anchor": { "x": 1, "y": 0 },
-      "position": { "x": -149, "y": 9 },
+      "anchor": {
+        "x": 1,
+        "y": 0
+      },
+      "position": {
+        "x": -140,
+        "y": 9
+      },
       "tabOrder": 11
     }
   ]

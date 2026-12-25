@@ -137,6 +137,15 @@ class OpenNFSEngine {
                             initialState = GameState::MainMenu;
                             context.menuPage = "showcase";
                             Config::get().display.chineseLanguage = true;
+                        } else if (tok1 == "zh_raceload" || tok1 == "en_raceload") {
+                            initialState = GameState::RaceLoad;
+                            Config::get().display.chineseLanguage = (tok1 == "zh_raceload");
+                            Config::get().race.nRacers = 2;
+                            Config::get().race.physicsModel = PhysicsModel::NFS4_PC;
+                            if (autoFile >> tok2 && !tok2.empty()) {
+                                context.loadedAssets.track = tok2;
+                                Config::get().track = tok2;
+                            }
                         } else if (tok1 == "glide3dfx") {
                             initialState = GameState::Race;
                             Config::get().display.chineseLanguage = false;
@@ -511,6 +520,9 @@ int main(int const argc, char **argv) {
     // Init the logger first, as used everywhere in ONFS
     auto const logger{std::make_shared<Logger>()};
     Config::get().LoadPreferences();
+    LOG(INFO) << "[Language] SystemChinese=" << (Config::DetectSystemChinese() ? "true" : "false")
+              << " ManualOverride=" << (Config::get().display.languageManualOverride ? "true" : "false")
+              << " Active=" << (Config::get().display.chineseLanguage ? "ZH" : "EN");
     Config::get().InitFromCommandLine(argc, argv);
 
     // Pass through our g3log streams as callbacks to LibOpenNFS. This looks strange, but we define a lambda that

@@ -33,7 +33,7 @@ from py_nsp_packer import pack_nsp_pure_python
 TITLE_ID = "01004e4653340000"
 TITLE_NAME = "Need for Speed: High Stakes"
 TITLE_PUBLISHER = "OpenNFS-HighStakes-Switch"
-TITLE_VERSION = "1.0.0"
+TITLE_VERSION = "1.1.0"
 ICON_LANGS = (
     "AmericanEnglish", "BritishEnglish", "SimplifiedChinese", "TraditionalChinese",
     "Japanese", "EuropeanFrench", "German", "Italian", "Spanish", "Korean",
@@ -222,7 +222,7 @@ def main():
     parser = argparse.ArgumentParser(description="《极品飞车 4》Switch 资源分离一键构包流水线")
     parser.add_argument("--iso", type=str, default="", help="手动指定原版 ISO 路径（默认 input/nfs4.iso）")
     parser.add_argument("--keys", type=str, default="", help="手动指定 prod.keys 路径（默认 input/prod.keys）")
-    parser.add_argument("--out", type=str, default="", help="指定输出 NSP 文件路径（默认 output/OpenNFS-HighStakes-Switch-v1.0.0-AllInOne.nsp）")
+    parser.add_argument("--out", type=str, default="", help="指定输出 NSP 文件路径（默认 output/OpenNFS-HighStakes-Switch-v1.1.0-AllInOne.nsp）")
     parser.add_argument("--rebuild", action="store_true", help="先从 source/ 全量重编 Switch ELF/NSO/NRO（需 devkitPro）")
     parser.add_argument("--also-nro", action="store_true", help="同时在 output/Switch散装NRO版/ 生成传统散装 NRO 包")
     parser.add_argument("--engine", choices=("auto", "hacbrewpack", "py"), default="auto", help="NSP 封包后端选择（默认 auto）")
@@ -234,12 +234,12 @@ def main():
     output_dir = KIT_ROOT / "output"
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    out_nsp = Path(args.out).resolve() if args.out else (output_dir / "OpenNFS-HighStakes-Switch-v1.0.0-AllInOne.nsp")
+    out_nsp = Path(args.out).resolve() if args.out else (output_dir / "OpenNFS-HighStakes-Switch-v1.1.0-AllInOne.nsp")
     custom_iso = Path(args.iso).resolve() if args.iso else None
     custom_keys = Path(args.keys).resolve() if args.keys else None
 
     print("=" * 68)
-    print("  《极品飞车 4：孤注一掷》Nintendo Switch 资源分离一键构包系统 (V9)")
+    print("  《极品飞车 4：孤注一掷》Nintendo Switch 资源分离一键构包系统 (v1.1.0)")
     print(f"  运行平台：{platform.system()} ({platform.machine()}) | 模式：{'源码重编' if args.rebuild else '极速预编译'}")
     print("=" * 68)
 

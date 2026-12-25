@@ -176,7 +176,7 @@ namespace OpenNFS::NFS4 {
             p.disableTires = state.tireDisableTicks != 0;
             p.grip.bodySurface = state.preparedRoad.surface;
             p.grip.roadNormalY = state.preparedRoad.frame.basis[4];
-            p.powertrain.damageAllowed = p.powertrain.damageAllowed && static_cast<int>(context.tick) > context.raceStartTick;
+            p.powertrain.damageAllowed = p.powertrain.damageAllowed && context.damageEnabled && static_cast<int>(context.tick) > context.raceStartTick;
             for (unsigned wheel = 0; wheel < 4; ++wheel) {
                 auto const &contact = state.wheelRoads[wheel];
                 p.grip.wheelSurfaces[wheel] = contact.polygon < 0 ? -1 :
@@ -361,9 +361,16 @@ namespace OpenNFS::NFS4 {
                 recovery.remoteResetSuppressed = p.suppressRemoteRecovery;
                 recovery.shortPlayerDelay = p.shortRecoveryDelay;
                 if (UpdateRolloverRecovery(state.recoveryCountdown,body,recovery)) recover(vehicle);
-                ApplyCollisionDamage(state.damage,body,state.collision.event,
-                    {state.collisionStep.cooldown,p.handling.vehicle.powertrain.raceMode,p.scriptedAI,p.rearEngine,p.scriptState});
-                state.handling.powertrain.engineDamage = state.damage.engine;
+                if (context.damageEnabled) {
+                    ApplyCollisionDamage(state.damage,body,state.collision.event,
+                        {state.collisionStep.cooldown,p.handling.vehicle.powertrain.raceMode,p.scriptedAI,p.rearEngine,p.scriptState});
+                    state.handling.powertrain.engineDamage = state.damage.engine;
+                } else {
+                    if (state.damage.OverallDamage() > 0.f || state.handling.powertrain.engineDamage > 0.f) {
+                        state.damage.RepairAll();
+                        state.handling.powertrain.engineDamage = 0.f;
+                    }
+                }
                 state.collision.event.impact = 0;
                 state.collision.event.otherObject = 0;
                 state.collision.event.flags = 0;

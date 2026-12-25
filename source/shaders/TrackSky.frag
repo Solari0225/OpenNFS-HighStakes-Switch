@@ -13,21 +13,23 @@ uniform vec3 cameraForward;
 
 void main() {
     const float tau = 6.28318530718;
-    // Track geometry reflects original X into OpenNFS world coordinates.
-    vec3 direction = normalize(vec3(-viewRay.x, viewRay.y, viewRay.z));
+    // 单次归一化并复用，消除每像素重复 3 次 normalize(viewRay) 与 2 次 length(direction.xz) 的 SFU 浪费
+    vec3 rayNorm = normalize(viewRay);
+    vec3 direction = vec3(-rayNorm.x, rayNorm.y, rayNorm.z);
+    float xzLen = max(length(direction.xz), 0.00001);
     float angle = atan(direction.x, direction.z) + horizonShape.y;
-    float height = direction.y / max(length(direction.xz), 0.00001) * horizonShape.x;
-    float panoramaU = angle/tau;
+    float height = direction.y / xzLen * horizonShape.x;
+    float panoramaU = angle / tau;
+    float fogDenom = xzLen;
     if (skyFlags.z > 0.5) {
-        float depth = max(dot(direction,stripForward),0.00001);
-        vec3 right = vec3(stripForward.z,0.0,-stripForward.x);
-        panoramaU = stripShape.x + dot(direction,right)/(depth*stripShape.y);
-        height = direction.y/depth*horizonShape.x + stripShape.z;
+        float depth = max(dot(direction, stripForward), 0.00001);
+        vec3 right = vec3(stripForward.z, 0.0, -stripForward.x);
+        panoramaU = stripShape.x + dot(direction, right) / (depth * stripShape.y);
+        height = direction.y / depth * horizonShape.x + stripShape.z;
+        fogDenom = depth;
     }
     float relativeHeight = height - gradientShape.x;
-    float fogDepth = dot(normalize(viewRay),cameraForward)*horizonShape.x/max(length(direction.xz),0.00001);
-    if (skyFlags.z > 0.5)
-        fogDepth = dot(normalize(viewRay),cameraForward)*horizonShape.x/max(dot(direction,stripForward),0.00001);
+    float fogDepth = dot(rayNorm, cameraForward) * horizonShape.x / fogDenom;
     vec3 horizonColour = mix(oppositeSkyBottom, skyBottom, 0.5 + 0.5 * cos(angle));
     vec3 background;
     if (relativeHeight >= gradientShape.y) {
@@ -47,9 +49,9 @@ void main() {
     }
     colour = panoramaOnly!=0u ? horizon : vec4(background,1.0);
     colour.rgb = Apply3dfxTone(colour.rgb, gl_FragCoord.xy);
-    // 极微抗色带三角抖动（±0.5/255），消除晴天与黄昏天际线 8-bit 梯度断层
+    // 零 SFU 抗色带三角抖动（±0.5/255），消除晴天与黄昏天际线 8-bit 梯度断层
     if (!glideDither) {
-        float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+        float n = fract(dot(gl_FragCoord.xy, vec2(0.75487766, 0.56984029)));
         colour.rgb = clamp(colour.rgb + (n - 0.5) / 255.0, 0.0, 1.0);
     }
 }

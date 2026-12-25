@@ -114,6 +114,8 @@ namespace OpenNFS {
 
         void LoadPreferences();
         void SavePreferences() const;
+        void SetChineseLanguage(bool chinese);
+        static bool DetectSystemChinese();
         void InitFromCommandLine(int argc, char **argv);
 
         // Runtime settings and command-line asset selection

@@ -16,6 +16,7 @@
 #include "CarRenderer.h"
 #include "DebugRenderer.h"
 #include "MiniMapRenderer.h"
+#include "PursuitHazardRenderer.h"
 #include "RaceHudRenderer.h"
 #include "RearViewTarget.h"
 #include "GfxTextRenderer.h"
@@ -85,8 +86,11 @@ namespace OpenNFS {
 
       private:
         GLuint _RenderRearView(BaseCamera const &activeCamera, GlobalLight const *activeLight, ParamData const &userParams,
-                               std::vector<std::shared_ptr<CarAgent>> const &racers, HudRectangle const &rectangle,
-                               float totalTime, SkidMarkSystem const *skidMarkSystem, VehicleParticles const *particles);
+                               std::vector<std::shared_ptr<CarAgent>> const &racers,
+                               std::span<std::shared_ptr<Car> const> extraCars,
+                               PursuitHudState const *pursuit,
+                               HudRectangle const &rectangle, float totalTime,
+                               SkidMarkSystem const *skidMarkSystem, VehicleParticles const *particles);
         void _RenderWeather(BaseCamera const &camera, float elapsed);
         void _UpdateFog(BaseCamera const &camera, bool renderSky, int highStakesFogMode,
                         std::optional<CameraTrackContact> cameraContact);
@@ -112,6 +116,7 @@ namespace OpenNFS {
         SkyRenderer m_skyRenderer;
         ShadowMapRenderer m_shadowMapRenderer;
         DebugRenderer m_debugRenderer;
+        PursuitHazardRenderer m_hazardRenderer;
         MiniMapRenderer m_miniMapRenderer;
         RaceHudRenderer m_raceHudRenderer;
         RearViewTarget m_rearView;
@@ -137,5 +142,18 @@ namespace OpenNFS {
         static constexpr size_t kDeltaTimeHistorySize = 60; // Average over 60 frames
         std::array<float, kDeltaTimeHistorySize> m_deltaTimeHistory{};
         size_t m_deltaTimeHistoryIndex{0};
+
+        // 低开销每 3 秒分项性能遥测（写入 opennfs.log，零高频 I/O）
+        double m_perfWindowStart{0.0};
+        uint32_t m_perfFrames{0};
+        double m_perfFrameDtMs{0.0};
+        double m_perfMaxFrameMs{0.0};
+        double m_perfCullMs{0.0};
+        double m_perfTrackMs{0.0};
+        double m_perfSkyMs{0.0};
+        double m_perfCarsMs{0.0};
+        double m_perfMirrorMs{0.0};
+        double m_perfHudMs{0.0};
+        double m_perfTotalMs{0.0};
     };
 } // namespace OpenNFS

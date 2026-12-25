@@ -360,6 +360,11 @@ namespace OpenNFS {
             }},
             {"onTraffic", [this] {
                 Config::get().race.trafficEnabled = (m_uiManager->GetSelection("traffic") == 1);
+                Config::get().SavePreferences();
+            }},
+            {"onDamage", [this] {
+                Config::get().race.damageEnabled = (m_uiManager->GetSelection("damageEnabled") == 1);
+                Config::get().SavePreferences();
             }},
             {"onDirection", [this] {
                 Config::get().race.reverseTrack = (m_uiManager->GetSelection("direction") == 1);
@@ -404,8 +409,11 @@ namespace OpenNFS {
                     int(std::lround(Config::get().display.cameraFov))));
             }},
             {"onLanguage", [this] {
-                Config::get().display.chineseLanguage = (m_uiManager->GetSelection("language") == 1);
-                Config::get().SavePreferences();
+                Config::get().SetChineseLanguage(m_uiManager->GetSelection("language") == 1);
+                RefreshSummary();
+            }},
+            {"onToggleLanguage", [this] {
+                Config::get().SetChineseLanguage(!Config::get().display.chineseLanguage);
                 RefreshSummary();
             }},
             {"onRenderMode", [this] {
@@ -474,7 +482,16 @@ namespace OpenNFS {
             }},
             {"onRaceHud", [this] {
                 int const choice = m_uiManager->GetSelection("raceHud");
-                Config::get().display.SetHudChoice(choice);
+                auto &d = Config::get().display;
+                if (choice == 0) { d.raceHud = true; d.hudTheme = HudTheme::HighStakes; d.hudLayout = 1; }
+                else if (choice == 1) { d.raceHud = true; d.hudTheme = HudTheme::HighStakes; d.hudLayout = 0; }
+                else if (choice == 2) { d.raceHud = true; d.hudTheme = HudTheme::HotPursuit; }
+                else { d.raceHud = false; }
+                Config::get().SavePreferences();
+            }},
+            {"onDamageStyle", [this] {
+                Config::get().display.damageHudStyle = (m_uiManager->GetSelection("damageStyle") == 1) ? 1 : 0;
+                Config::get().SavePreferences();
             }},
             {"onDebugTools", [this] { Config::get().display.debugOverlay = m_uiManager->GetSelection("debugTools") == 1; }},
             {"onRearView", [this] { Config::get().display.rearViewMirror = m_uiManager->GetSelection("rearView") == 0; }},
@@ -570,12 +587,13 @@ namespace OpenNFS {
         if (m_scCategory == 0) {
             m_scVideo.Close();
             std::vector<std::string> items;
-            for (auto const &c : kShowcaseCars) items.emplace_back(c.name);
+            for (auto const &c : kShowcaseCars) items.emplace_back(Loc::CarName(c.id, c.name));
             m_scItemIdx = std::clamp(m_scItemIdx, 0, static_cast<int>(items.size()) - 1);
             m_uiManager->SetOptions("scItem", std::move(items), m_scItemIdx);
 
             auto const &car = kShowcaseCars[m_scItemIdx];
-            m_uiManager->SetText("scStageTitle", car.name);
+            std::string const displayCarName = Loc::CarName(car.id, car.name);
+            m_uiManager->SetText("scStageTitle", displayCarName);
             m_uiManager->SetArchiveImage("scBrandBadge", (artRoot / (std::string(car.brandArt) + ".qfs")).string(), "name");
             for (int i = 0; i < 5; ++i) {
                 m_uiManager->SetText("scSpec" + std::to_string(i), car.specs[i]);
@@ -591,17 +609,17 @@ namespace OpenNFS {
                 m_uiManager->SetText("scViewMode", "Switch to Interior");
                 m_uiManager->SetText("scStageSub", "ORIGINAL 1999 HIGH-RESOLUTION CAR PHOTOGRAPHY");
                 m_uiManager->SetText("scCaption", std::format("Photo {} / 6  -  {}   |   Click Switch to Interior for Cockpit View",
-                                                              m_scSlideIdx + 1, car.name));
+                                                              m_scSlideIdx + 1, displayCarName));
             } else {
                 m_scSlideIdx = std::clamp(m_scSlideIdx, 0, 4);
                 auto const intPath = artRoot / std::format("in_{}.qfs", car.id);
                 if (std::filesystem::is_regular_file(intPath)) {
                     m_uiManager->SetArchiveImage("scMainVisual", intPath.string(), std::format("{:04d}", m_scSlideIdx));
-                    m_uiManager->SetText("scCaption", std::format("Cockpit Panorama Panel {} / 5  -  {}", m_scSlideIdx + 1, car.name));
+                    m_uiManager->SetText("scCaption", std::format("Cockpit Panorama Panel {} / 5  -  {}", m_scSlideIdx + 1, displayCarName));
                 } else {
                     auto const fallback = artRoot / std::format("sl{}01.qfs", car.id);
                     m_uiManager->SetArchiveImage("scMainVisual", fallback.string(), "");
-                    m_uiManager->SetText("scCaption", std::format("Interior panorama not bundled for {} (showing studio photo)", car.name));
+                    m_uiManager->SetText("scCaption", std::format("Interior panorama not bundled for {} (showing studio photo)", displayCarName));
                 }
                 m_uiManager->SetText("scViewMode", "Switch to Photos");
                 m_uiManager->SetText("scStageSub", "ORIGINAL 1999 INTERIOR COCKPIT PANORAMA");
@@ -612,12 +630,13 @@ namespace OpenNFS {
             }
         } else if (m_scCategory == 1) {
             std::vector<std::string> items;
-            for (auto const &t : kShowcaseTracks) items.emplace_back(t.name);
+            for (auto const &t : kShowcaseTracks) items.emplace_back(Loc::TrackName(t.id, t.name));
             m_scItemIdx = std::clamp(m_scItemIdx, 0, static_cast<int>(items.size()) - 1);
             m_uiManager->SetOptions("scItem", std::move(items), m_scItemIdx);
 
             auto const &trk = kShowcaseTracks[m_scItemIdx];
-            m_uiManager->SetText("scStageTitle", trk.name);
+            std::string const displayTrackName = Loc::TrackName(trk.id, trk.name);
+            m_uiManager->SetText("scStageTitle", displayTrackName);
             m_uiManager->SetImage("scBrandBadge", "nfs4Logo");
             m_uiManager->SetText("scSpec0", std::string("LOCATION: ") + trk.region);
             m_uiManager->SetText("scSpec1", std::format("TRACK ID: {}  (Original Index #{:02d})", trk.id, trk.origIdx));
@@ -644,7 +663,7 @@ namespace OpenNFS {
                 m_uiManager->SetArchiveImage("scMainVisual", slidePath.string(), "back");
                 m_uiManager->SetText("scViewMode", hasMad ? "Play MAD Video" : "No MAD Clip");
                 m_uiManager->SetText("scStageSub", "ORIGINAL 1999 TRACK SCENERY GALLERY");
-                m_uiManager->SetText("scCaption", std::format("Track Scenery: {} ({})", trk.name, trk.region));
+                m_uiManager->SetText("scCaption", std::format("Track Scenery: {} ({})", displayTrackName, trk.region));
             }
 
             if (playNarration) {
@@ -756,21 +775,22 @@ namespace OpenNFS {
 
         auto const &selEv = events[m_careerEventIdx];
         std::string const curTrackId = career.CurrentTrackForEvent(selEv);
+        std::string const curTrackDisplay = Loc::TrackName(curTrackId, curTrackId);
         auto const &activeSeries = career.ActiveSeries();
         bool const isContinuingSeries = (selEv.seriesType != SeriesType::Single && activeSeries.active && activeSeries.eventId == selEv.id);
         std::string evInfo;
         if (selEv.isHighStakes) {
             auto const *stakeSpec = career.FindCatalogCar(selEv.stakeCarId);
             evInfo = std::format("Track: {} ({}L)  1v1 WAGER: Win {} (${}) or LOSE YOUR CAR!",
-                                 curTrackId, selEv.laps,
-                                 stakeSpec ? stakeSpec->name : selEv.stakeCarId,
+                                 curTrackDisplay, selEv.laps,
+                                 Loc::CarName(selEv.stakeCarId, stakeSpec ? stakeSpec->name : selEv.stakeCarId),
                                  stakeSpec ? stakeSpec->price : 50000);
         } else if (selEv.seriesType != SeriesType::Single) {
             evInfo = std::format("{}  |  Next: {}  |  1st: ${}",
-                                 career.SeriesStatusText(selEv), curTrackId, selEv.firstPrize);
+                                 career.SeriesStatusText(selEv), curTrackDisplay, selEv.firstPrize);
         } else {
             evInfo = std::format("Track: {} ({}L)  Entry: ${}  1st Prize: ${}{}",
-                                 curTrackId, selEv.laps, selEv.entryFee, selEv.firstPrize,
+                                 curTrackDisplay, selEv.laps, selEv.entryFee, selEv.firstPrize,
                                  selEv.hotPursuit ? "  [HOT PURSUIT]" : "");
         }
         m_uiManager->SetText("careerEventInfo", evInfo);
@@ -817,7 +837,7 @@ namespace OpenNFS {
             int const dmgPct = static_cast<int>(std::lround(c.damage * 100.f));
             garageOptions.push_back(std::format("[{}/{}] {}  Class {}  Lv.{}  DMG {}%{}",
                 i + 1, garage.size(),
-                spec ? spec->name : c.carId,
+                Loc::CarName(c.carId, spec ? spec->name : c.carId),
                 spec ? CareerManager::ClassLabel(spec->carClass) : "B",
                 c.upgradeLevel, dmgPct, c.wonByPinkSlip ? " *" : ""));
         }
@@ -849,7 +869,7 @@ namespace OpenNFS {
         std::vector<std::string> dealerOptions;
         dealerOptions.reserve(catalog.size());
         for (auto const &c : catalog) {
-            dealerOptions.push_back(std::format("[Class {}] {} - ${}", CareerManager::ClassLabel(c.carClass), c.name, c.price));
+            dealerOptions.push_back(std::format("[Class {}] {} - ${}", CareerManager::ClassLabel(c.carClass), Loc::CarName(c.id, c.name), c.price));
         }
         m_uiManager->SetOptions("careerDealerCar", std::move(dealerOptions), m_careerDealerIdx);
         auto const &dealCar = catalog[m_careerDealerIdx];
@@ -860,12 +880,12 @@ namespace OpenNFS {
         if (m_previewDealerCar) {
             m_uiManager->SetText("careerShowcaseCaption",
                 std::format("DEALERSHIP PREVIEW: {} (Class {} | ${})   SPD {} ACC {} HND {}",
-                            dealCar.name, CareerManager::ClassLabel(dealCar.carClass), dealCar.price,
+                            Loc::CarName(dealCar.id, dealCar.name), CareerManager::ClassLabel(dealCar.carClass), dealCar.price,
                             dealCar.baseSpeed, dealCar.baseAccel, dealCar.baseHandling));
         } else {
             m_uiManager->SetText("careerShowcaseCaption",
                 std::format("GARAGE CAR: {} (Class {} | Lv.{}/3 | DMG {}%)",
-                            ownedSpec ? ownedSpec->name : owned.carId,
+                            Loc::CarName(owned.carId, ownedSpec ? ownedSpec->name : owned.carId),
                             ownedSpec ? CareerManager::ClassLabel(ownedSpec->carClass) : "B",
                             owned.upgradeLevel, dmgPct));
         }
@@ -900,10 +920,12 @@ namespace OpenNFS {
                 int(std::lround(r.tuneDownforce * 100.f)), int(std::lround(r.tuneSuspension * 100.f)),
                 int(std::lround(d.cameraFov))));
             m_uiManager->SetOptions("language", {"Language: English", "Language: 中文"}, d.chineseLanguage ? 1 : 0);
+            m_uiManager->SetText("mainLangToggle", "简体中文/English");
             m_uiManager->SetOptions("renderMode", {"Render: 3dfx Glide HD", "Render: Modern 3D"}, d.glide3dfxMode ? 0 : 1);
             m_uiManager->SetOptions("glideFog", {"Fog: Off", "Fog: 3dfx Classic", "Fog: HD Widescreen", "Fog: No Clouds"},
                                     std::clamp(d.glideFogStyle, 0, 3));
             m_uiManager->SetOptions("glideDither", {"3dfx Dither: Off", "3dfx Dither: On"}, d.glideDither ? 1 : 0);
+            m_uiManager->SetOptions("damageEnabled", {"Damage: Off", "Damage: On"}, r.damageEnabled ? 1 : 0);
             m_uiManager->SetOptions("showFps", {"Show FPS: Off", "Show FPS: On"}, d.showFps ? 1 : 0);
         }
         m_uiManager->SetOptions("weather", {"Weather: Off", "Weather: On"}, Config::get().race.raceWeather ? 1 : 0);
@@ -918,8 +940,12 @@ namespace OpenNFS {
         m_uiManager->SetEnabled("weather", trackConditions);
         m_uiManager->SetEnabled("night", trackConditions);
         m_uiManager->SetOptions("transmission", {"Transmission: Manual", "Transmission: Auto"}, Config::get().race.automaticTransmission ? 1 : 0);
-        m_uiManager->SetOptions("raceHud", {"HUD: Automatic", "HUD: NFS3", "HUD: NFS4", "HUD: Off"},
-                                Config::get().display.HudChoice());
+        {
+            auto const &d = Config::get().display;
+            int const hudIdx = !d.raceHud ? 3 : (d.hudTheme == HudTheme::HotPursuit ? 2 : (d.hudLayout == 1 ? 0 : 1));
+            m_uiManager->SetOptions("raceHud", {"HUD: Original Big", "HUD: Top Classic", "HUD: NFS3", "HUD: Off"}, hudIdx);
+            m_uiManager->SetOptions("damageStyle", {"Dmg Bar: Original", "Dmg Bar: Icons"}, d.damageHudStyle == 1 ? 1 : 0);
+        }
         m_uiManager->SetOptions("hudInstruments", {"Gauges: Digital", "Gauges: Analog"}, Config::get().display.analogHud ? 1 : 0);
         m_uiManager->SetOptions("minimap", {"Map: NFS3", "Map: Legacy"}, Config::get().display.legacyMinimap ? 1 : 0);
         m_uiManager->SetOptions("debugTools", {"Debug tools: Off", "Debug tools: On"}, Config::get().display.debugOverlay ? 1 : 0);
@@ -949,10 +975,22 @@ namespace OpenNFS {
         m_uiManager->SetEnabled("physics", nfs3Pair || nfs4Pair);
 
         m_uiManager->SetEnabled("transmission", true);
-        m_uiManager->SetText("physicsNotice", config.race.physicsModel == PhysicsModel::NFS3_PC ? "NFS3 physics for player and opponents." :
-            config.race.physicsModel == PhysicsModel::NFS4_PC ? "High Stakes physics for player and opponents." :
-            nfs3Pair || nfs4Pair ? "Bullet physics for player and opponents." :
-            "Original physics needs a matching car and track. Using Bullet.");
+        if (m_context.menuPage == "mainMenu" || m_context.menuPage == "raceSetup") {
+            auto const &r = config.race;
+            m_uiManager->SetText("physicsNotice", std::format(
+                "{} {}  |  {}  |  {}  |  {}  |  {}  |  {}",
+                r.quickRaceLaps, Loc::Tr("Laps", "圈"),
+                r.raceNight ? Loc::Tr("Night", "夜间") : Loc::Tr("Day", "白天"),
+                r.raceWeather ? Loc::Tr("Weather On", "雨雪天") : Loc::Tr("Clear", "晴朗"),
+                r.trafficEnabled ? Loc::Tr("Traffic On", "交通:开") : Loc::Tr("Traffic Off", "交通:关"),
+                r.damageEnabled ? Loc::Tr("Damage On", "车损:开") : Loc::Tr("Damage Off", "车损:关"),
+                r.automaticTransmission ? Loc::Tr("Auto", "自动挡") : Loc::Tr("Manual", "手动挡")));
+        } else {
+            m_uiManager->SetText("physicsNotice", config.race.physicsModel == PhysicsModel::NFS3_PC ? "NFS3 physics for player and opponents." :
+                config.race.physicsModel == PhysicsModel::NFS4_PC ? "High Stakes physics for player and opponents." :
+                nfs3Pair || nfs4Pair ? "Bullet physics for player and opponents." :
+                "Original physics needs a matching car and track. Using Bullet.");
+        }
         if (m_uiManager->GetElementWithID("opponentCars")) {
             if (m_opponentCatalogVersion != selection.carTag) {
                 m_opponentCatalog = LoadOpponentCatalog(selection.carTag);
@@ -967,7 +1005,7 @@ namespace OpenNFS {
                                                          {OpponentMode::SpecificCar, car->id}, 1);
                 if (roster.front() != car->id) continue;
                 if (settings.mode == OpponentMode::SpecificCar && settings.car == car->id) selected = static_cast<int>(names.size());
-                names.push_back(car->carName);
+                names.push_back(Loc::CarName(car->id, car->carName));
                 m_opponentChoices.push_back(car->id);
             }
             m_uiManager->SetOptions("opponentCars", std::move(names), selected);
@@ -1006,8 +1044,8 @@ namespace OpenNFS {
         for (int i = 0; i < 8; ++i) opponents.push_back("Opponents: " + std::to_string(i));
         m_uiManager->SetOptions("opponents", std::move(opponents), Config::get().race.nRacers);
         m_uiManager->SetText("theme", m_context.classicMenu ? "Style: Classic" : "Style: Modern");
-        m_uiManager->SetText("carName", carFound ? carName : "Select a car");
-        m_uiManager->SetText("trackName", trackFound ? TrackMenuValue(selection.trackTag, selection.track, "name", selection.track) : "Select a track");
+        m_uiManager->SetText("carName", carFound ? Loc::CarName(selection.car, carName) : Loc::Tr("Select a car", "请选择座驾"));
+        m_uiManager->SetText("trackName", trackFound ? TrackMenuValue(selection.trackTag, selection.track, "name", selection.track) : Loc::Tr("Select a track", "请选择赛道"));
         if (trackFound && selection.trackTag == NFSVersion::NFS_4 && m_uiManager->GetElementWithID("mainTrackThumb")) {
             try {
                 int const tIdx = NFS4::OriginalTrackIndex(selection.track);

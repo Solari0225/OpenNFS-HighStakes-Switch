@@ -22,8 +22,12 @@ namespace OpenNFS {
     }
 
     bool UIDropdown::Contains(glm::vec2 point) const {
-        return visible && isVisible && enabled && point.x >= location.x && point.x < location.x + size.x * scale &&
-               point.y >= location.y && point.y < location.y + size.y * scale;
+        if (!visible || !isVisible || !enabled) return false;
+        // 仅在可视胶囊本体区域响应触摸/点击（跳过原版 B_pu 下方透明留白，防止误触相邻项）
+        float const visBot = resource.textureID ? (size.y * (1.f - 2.f * (1.f - resource.visualCenterRatio))) : 0.f;
+        float const yMin = location.y + std::max(0.f, visBot) * scale;
+        return point.x >= location.x && point.x < location.x + size.x * scale &&
+               point.y >= yMin && point.y < location.y + size.y * scale;
     }
 
     void UIDropdown::ConfigurePopup(float screenWidth, float screenHeight) {
@@ -51,6 +55,7 @@ namespace OpenNFS {
     void UIDropdown::Open() {
         if (!visible || !enabled || !isVisible || entries.empty()) return;
         m_scrollDirection = 0;
+        lastCursor = {-1000.f, -1000.f};
         isOpened = true;
         highlighted = std::max(0, selectedEntry);
         MoveHighlight(0);
@@ -84,13 +89,11 @@ namespace OpenNFS {
         hovered = Contains(cursor);
         if (isOpened) {
             int const entry = EntryAt(cursor);
-            // Dwell at an edge to reveal long lists without requiring a wheel.
-            // Row-sized steps keep labels readable and never commit a choice.
+#ifndef __SWITCH__
+            // PC 鼠标悬停在长列表底/顶边缘时自动滚动；Switch 手柄/触摸端必须禁用，防止隐藏光标触发自动向下选
             int direction = 0;
             float const rowHeight = entryHeight * scale;
             float const top = popupLocation.y + visibleRows * rowHeight;
-            // Include the border and a small outside margin: resting on the
-            // bottom/top edge must work as well as hovering over its last row.
             float const margin = 8.f * scale;
             bool const withinColumn = cursor.x >= popupLocation.x - margin &&
                 cursor.x <= popupLocation.x + entryWidth * scale + margin;
@@ -109,9 +112,20 @@ namespace OpenNFS {
                 highlighted = direction < 0 ? firstVisible : firstVisible + visibleRows - 1;
                 m_nextScroll = now + scrollInterval;
             }
+#else
+            (void)now;
+            m_scrollDirection = 0;
+#endif
             if (entry >= 0) {
-                if (moved || click) highlighted = EntryAt(cursor);
+#ifdef __SWITCH__
+                if (click) {
+                    highlighted = entry;
+                    Commit();
+                }
+#else
+                if (moved || click) highlighted = entry;
                 if (click) Commit();
+#endif
             } else if (click) isOpened = false;
         } else if (hovered && click) Open();
         textColour = hovered || focused || isOpened ? textHoverColour : originalTextColour;

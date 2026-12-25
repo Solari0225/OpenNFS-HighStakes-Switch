@@ -3,14 +3,16 @@
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
+#include <unordered_set>
 
 #include "Common/TextureUtils.h"
 
 namespace OpenNFS {
     Track::Track(LibOpenNFS::Track track) : m_assets(std::move(track)), cullTree(kCullTreeInitialSize) {
         assetPath = TRACK_PATH + magic_enum::enum_name(m_assets.nfsVersion).data() + "/" + m_assets.name;
-        this->_GenerateEntities();
+        // 先加载贴图以识别透明镂空纹理，便于静态合批时精准分离纯不透明与镂空三角面，唤醒硬件 Early-Z
         this->_LoadTextures();
+        this->_GenerateEntities();
         this->_GenerateSpline();
         this->_GenerateAabbTree();
     }
@@ -93,6 +95,18 @@ namespace OpenNFS {
             return true;
         };
 
+        // 扫描所有已加载贴图，识别含透明/半透明像素的镂空贴图（树叶、围栏、广告牌等）
+        std::unordered_set<uint32_t> cutoutTexIds;
+        for (auto const &[id, glTex] : textureMap) {
+            if (glTex.HasCutoutAlpha(220)) {
+                cutoutTexIds.insert(id);
+            }
+        }
+        auto isCutoutTex = [&](uint32_t const texId) -> bool {
+            if (textureMap.find(texId) == textureMap.end()) return true;
+            return cutoutTexIds.find(texId) != cutoutTexIds.end();
+        };
+
         struct BatchBuilder {
             std::vector<glm::vec3> vertices;
             std::vector<glm::vec2> uvs;
@@ -103,37 +117,22 @@ namespace OpenNFS {
             glm::vec3 minPt{FLT_MAX};
             glm::vec3 maxPt{-FLT_MAX};
 
-            void Append(Entity &entity) {
-                auto &m = entity.Model();
-                glm::mat4 const modelMtx = glm::translate(glm::mat4(1.0f), m.position) * glm::mat4_cast(m.orientation);
-                glm::mat3 const normalMtx = glm::mat3(modelMtx);
-                m.ModelMatrix = modelMtx;
-                std::size_t const count = m.m_vertices.size();
-                vertices.reserve(vertices.size() + count);
-                uvs.reserve(uvs.size() + count);
-                normals.reserve(normals.size() + count);
-                texIndices.reserve(texIndices.size() + count);
-                shading.reserve(shading.size() + count);
-                debugData.reserve(debugData.size() + count);
-
-                for (std::size_t i = 0; i < count; ++i) {
-                    glm::vec3 const wp = glm::vec3(modelMtx * glm::vec4(m.m_vertices[i], 1.0f));
-                    if (std::isfinite(wp.x) && std::isfinite(wp.y) && std::isfinite(wp.z) &&
-                        std::fabs(wp.x) < 1e5f && std::fabs(wp.y) < 1e5f && std::fabs(wp.z) < 1e5f) {
-                        minPt = glm::min(minPt, wp);
-                        maxPt = glm::max(maxPt, wp);
-                    }
-                    vertices.push_back(wp);
-                    uvs.push_back(m.m_uvs[i]);
-                    normals.push_back(normalMtx * m.m_normals[i]);
-                    texIndices.push_back(m.m_textureIndices[i]);
-                    shading.push_back(m.m_shadingData[i]);
-                    debugData.push_back(m.m_debugData[i]);
+            void PushVertex(glm::vec3 const &wp, glm::vec2 const &uv, glm::vec3 const &nrm,
+                            uint32_t const texId, glm::vec4 const &shade, uint32_t const dbg) {
+                if (std::isfinite(wp.x) && std::isfinite(wp.y) && std::isfinite(wp.z) &&
+                    std::fabs(wp.x) < 1e5f && std::fabs(wp.y) < 1e5f && std::fabs(wp.z) < 1e5f) {
+                    minPt = glm::min(minPt, wp);
+                    maxPt = glm::max(maxPt, wp);
                 }
-                entity.SetBatched(true);
+                vertices.push_back(wp);
+                uvs.push_back(uv);
+                normals.push_back(nrm);
+                texIndices.push_back(texId);
+                shading.push_back(shade);
+                debugData.push_back(dbg);
             }
 
-            StaticBatch Build() const {
+            StaticBatch Build(bool const cutout) const {
                 StaticBatch batch;
                 if (vertices.empty()) return batch;
                 glm::vec3 const pad{8.0f, 8.0f, 8.0f};
@@ -141,6 +140,7 @@ namespace OpenNFS {
                 batch.center = (minPt + maxPt) * 0.5f;
                 batch.radius = glm::length((maxPt - minPt) * 0.5f) + 8.0f;
                 batch.vertexCount = static_cast<GLsizei>(vertices.size());
+                batch.hasCutout = cutout;
 
                 glGenVertexArrays(1, &batch.vao);
                 glBindVertexArray(batch.vao);
@@ -181,19 +181,54 @@ namespace OpenNFS {
             }
         };
 
-        constexpr std::size_t kBlocksPerBatch = 8;
+        auto appendEntitySplit = [&](Entity &entity, BatchBuilder &opaqueBuilder, BatchBuilder &cutoutBuilder) {
+            auto &m = entity.Model();
+            glm::mat4 const modelMtx = glm::translate(glm::mat4(1.0f), m.position) * glm::mat4_cast(m.orientation);
+            glm::mat3 const normalMtx = glm::mat3(modelMtx);
+            m.ModelMatrix = modelMtx;
+            std::size_t const count = m.m_vertices.size();
+
+            if (count % 3 != 0) {
+                for (std::size_t i = 0; i < count; ++i) {
+                    glm::vec3 const wp = glm::vec3(modelMtx * glm::vec4(m.m_vertices[i], 1.0f));
+                    cutoutBuilder.PushVertex(wp, m.m_uvs[i], normalMtx * m.m_normals[i],
+                                             m.m_textureIndices[i], m.m_shadingData[i], m.m_debugData[i]);
+                }
+                entity.SetBatched(true);
+                return;
+            }
+
+            for (std::size_t i = 0; i < count; i += 3) {
+                bool const triCutout =
+                    isCutoutTex(m.m_textureIndices[i]) || isCutoutTex(m.m_textureIndices[i + 1]) || isCutoutTex(m.m_textureIndices[i + 2]) ||
+                    m.m_shadingData[i].a < 0.15f || m.m_shadingData[i + 1].a < 0.15f || m.m_shadingData[i + 2].a < 0.15f;
+                BatchBuilder &dst = triCutout ? cutoutBuilder : opaqueBuilder;
+                for (std::size_t k = 0; k < 3; ++k) {
+                    std::size_t const idx = i + k;
+                    glm::vec3 const wp = glm::vec3(modelMtx * glm::vec4(m.m_vertices[idx], 1.0f));
+                    dst.PushVertex(wp, m.m_uvs[idx], normalMtx * m.m_normals[idx],
+                                   m.m_textureIndices[idx], m.m_shadingData[idx], m.m_debugData[idx]);
+                }
+            }
+            entity.SetBatched(true);
+        };
+
+        // 更精细的空间分块粒度（4 块/批），显著提升视锥剔除率并支持不透明批次按近→远排序
+        constexpr std::size_t kBlocksPerBatch = 4;
         std::size_t batchedEntityCount = 0;
         std::size_t skippedEntityCount = 0;
         std::size_t skippedDynamic = 0, skippedLight = 0, skippedBlend = 0, skippedAnim = 0, skippedMismatch = 0;
-        std::size_t totalBatchedVerts = 0;
+        std::size_t opaqueBatches = 0, cutoutBatches = 0;
+        std::size_t opaqueVerts = 0, cutoutVerts = 0;
 
         for (std::size_t start = 0; start < perTrackblockEntities.size(); start += kBlocksPerBatch) {
-            BatchBuilder builder;
+            BatchBuilder opaqueBuilder;
+            BatchBuilder cutoutBuilder;
             std::size_t const end = std::min(perTrackblockEntities.size(), start + kBlocksPerBatch);
             for (std::size_t b = start; b < end; ++b) {
                 for (auto const &entity : perTrackblockEntities[b]) {
                     if (isBatchable(entity)) {
-                        builder.Append(*entity);
+                        appendEntitySplit(*entity, opaqueBuilder, cutoutBuilder);
                         ++batchedEntityCount;
                     } else if (entity) {
                         ++skippedEntityCount;
@@ -205,15 +240,23 @@ namespace OpenNFS {
                     }
                 }
             }
-            if (!builder.vertices.empty()) {
-                totalBatchedVerts += builder.vertices.size();
-                staticBatches.push_back(builder.Build());
+            if (!opaqueBuilder.vertices.empty()) {
+                opaqueVerts += opaqueBuilder.vertices.size();
+                ++opaqueBatches;
+                staticBatches.push_back(opaqueBuilder.Build(false));
+            }
+            if (!cutoutBuilder.vertices.empty()) {
+                cutoutVerts += cutoutBuilder.vertices.size();
+                ++cutoutBatches;
+                staticBatches.push_back(cutoutBuilder.Build(true));
             }
         }
 
         // 仅对静态 perTrackblockEntities 合批；globalEntities 含 NFS4 动画景观，保留走原路径
-        LOG(INFO) << "Built " << staticBatches.size() << " static track batches from " << batchedEntityCount
-                  << " entities (" << totalBatchedVerts << " vertices), skipped=" << skippedEntityCount
+        LOG(INFO) << "Built " << staticBatches.size() << " static track batches (opaque=" << opaqueBatches
+                  << " [" << opaqueVerts << "v], cutout=" << cutoutBatches << " [" << cutoutVerts << "v], cutoutTex="
+                  << cutoutTexIds.size() << "/" << textureMap.size() << ") from " << batchedEntityCount
+                  << " entities, skipped=" << skippedEntityCount
                   << " (dyn=" << skippedDynamic << " light=" << skippedLight << " blend=" << skippedBlend
                   << " anim=" << skippedAnim << " mis=" << skippedMismatch << ")";
     }

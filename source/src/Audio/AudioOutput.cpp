@@ -173,6 +173,8 @@ namespace OpenNFS {
             }
 
             void AudioThreadLoop() {
+                // 将音频混音与 ADPCM/重采样线程固定至 Switch 独立应用核心 Core 2，避免与 Core 0 主渲染/物理线程争抢缓存
+                svcSetThreadCoreMask(CUR_THREAD_HANDLE, 2, BIT(2));
                 std::array<float, kBufferFrames * 2> mix{};
                 while (m_running.load(std::memory_order_relaxed)) {
                     AudioOutBuffer *released = nullptr;

@@ -5,7 +5,10 @@
       "type": "image",
       "id": "panT",
       "resource": "nfs4PanT",
-      "position": { "x": 267, "y": 376 },
+      "position": {
+        "x": 267,
+        "y": 376
+      },
       "right": 7,
       "height": 34,
       "sliceLeft": 205,
@@ -16,7 +19,10 @@
       "type": "image",
       "id": "panL",
       "resource": "nfs4PanL",
-      "position": { "x": 254, "y": 66 },
+      "position": {
+        "x": 254,
+        "y": 66
+      },
       "width": 13,
       "height": 325,
       "layer": 55
@@ -25,7 +31,10 @@
       "type": "image",
       "id": "panB",
       "resource": "nfs4PanB",
-      "position": { "x": 267, "y": 35 },
+      "position": {
+        "x": 267,
+        "y": 35
+      },
       "right": 7,
       "height": 12,
       "sliceLeft": 16,
@@ -36,7 +45,10 @@
       "type": "image",
       "id": "panS",
       "resource": "nfs4PanS",
-      "position": { "x": 204, "y": 35 },
+      "position": {
+        "x": 204,
+        "y": 35
+      },
       "width": 63,
       "height": 31,
       "layer": 55
@@ -45,7 +57,10 @@
       "type": "image",
       "id": "panSpinIcon",
       "resource": "nfs4Spin",
-      "position": { "x": 207, "y": 36 },
+      "position": {
+        "x": 207,
+        "y": 36
+      },
       "width": 29,
       "height": 29,
       "layer": 50
@@ -53,7 +68,10 @@
     {
       "type": "shape",
       "id": "showroomViewport",
-      "position": { "x": 268, "y": 48 },
+      "position": {
+        "x": 268,
+        "y": 48
+      },
       "right": 8,
       "height": 328,
       "layer": 100,
@@ -64,21 +82,30 @@
       "id": "title",
       "style": "title",
       "text": "player car",
-      "position": { "x": 118, "y": 445 }
+      "position": {
+        "x": 118,
+        "y": 445
+      }
     },
     {
       "type": "textfield",
       "id": "counter",
       "style": "subtitle",
-      "text": "1 / 20",
-      "position": { "x": 126, "y": 428 }
+      "text": "1 / 23",
+      "position": {
+        "x": 126,
+        "y": 428
+      }
     },
     {
       "type": "textfield",
       "id": "manufacturer",
       "style": "eyebrow",
       "text": "",
-      "position": { "x": 278, "y": 384 },
+      "position": {
+        "x": 278,
+        "y": 384
+      },
       "layer": 12
     },
     {
@@ -87,9 +114,12 @@
       "style": "dropdown",
       "text": "Select Car",
       "onClick": "onCar",
-      "position": { "x": 12, "y": 368 },
-      "width": 196,
-      "entryWidth": 210,
+      "position": {
+        "x": 14,
+        "y": 366
+      },
+      "width": 212,
+      "entryWidth": 268,
       "tabOrder": 0
     },
     {
@@ -98,8 +128,11 @@
       "style": "dropdown",
       "text": "Trans: Auto",
       "onClick": "onTransmission",
-      "position": { "x": 5, "y": 334 },
-      "width": 186,
+      "position": {
+        "x": 7,
+        "y": 330
+      },
+      "width": 198,
       "tabOrder": 1
     },
     {
@@ -108,8 +141,11 @@
       "style": "dropdown",
       "text": "Color",
       "onClick": "onColour",
-      "position": { "x": 2, "y": 300 },
-      "width": 186,
+      "position": {
+        "x": 2,
+        "y": 294
+      },
+      "width": 198,
       "tabOrder": 2
     },
     {
@@ -119,7 +155,10 @@
       "font": "Menu",
       "text": "",
       "onClick": "onSwatch0",
-      "position": { "x": 14, "y": 272 },
+      "position": {
+        "x": 14,
+        "y": 272
+      },
       "width": 20,
       "height": 16,
       "layer": 15,
@@ -132,7 +171,10 @@
       "font": "Menu",
       "text": "",
       "onClick": "onSwatch1",
-      "position": { "x": 38, "y": 272 },
+      "position": {
+        "x": 38,
+        "y": 272
+      },
       "width": 20,
       "height": 16,
       "layer": 15,
@@ -145,7 +187,10 @@
       "font": "Menu",
       "text": "",
       "onClick": "onSwatch2",
-      "position": { "x": 62, "y": 272 },
+      "position": {
+        "x": 62,
+        "y": 272
+      },
       "width": 20,
       "height": 16,
       "layer": 15,
@@ -158,7 +203,10 @@
       "font": "Menu",
       "text": "",
       "onClick": "onSwatch3",
-      "position": { "x": 86, "y": 272 },
+      "position": {
+        "x": 86,
+        "y": 272
+      },
       "width": 20,
       "height": 16,
       "layer": 15,
@@ -171,7 +219,10 @@
       "font": "Menu",
       "text": "",
       "onClick": "onSwatch4",
-      "position": { "x": 110, "y": 272 },
+      "position": {
+        "x": 110,
+        "y": 272
+      },
       "width": 20,
       "height": 16,
       "layer": 15,
@@ -184,7 +235,10 @@
       "font": "Menu",
       "text": "",
       "onClick": "onSwatch5",
-      "position": { "x": 134, "y": 272 },
+      "position": {
+        "x": 134,
+        "y": 272
+      },
       "width": 20,
       "height": 16,
       "layer": 15,
@@ -197,7 +251,10 @@
       "font": "Menu",
       "text": "",
       "onClick": "onSwatch6",
-      "position": { "x": 158, "y": 272 },
+      "position": {
+        "x": 158,
+        "y": 272
+      },
       "width": 20,
       "height": 16,
       "layer": 15,
@@ -210,7 +267,10 @@
       "font": "Menu",
       "text": "",
       "onClick": "onSwatch7",
-      "position": { "x": 182, "y": 272 },
+      "position": {
+        "x": 182,
+        "y": 272
+      },
       "width": 20,
       "height": 16,
       "layer": 15,
@@ -222,7 +282,11 @@
       "style": "button",
       "text": "Performance",
       "onClick": "onPerformance",
-      "position": { "x": 4, "y": 234 },
+      "position": {
+        "x": 4,
+        "y": 239
+      },
+      "width": 176,
       "tabOrder": 11
     },
     {
@@ -231,7 +295,11 @@
       "style": "button",
       "text": "Showcase",
       "onClick": "onShowcase",
-      "position": { "x": 10, "y": 200 },
+      "position": {
+        "x": 10,
+        "y": 203
+      },
+      "width": 176,
       "tabOrder": 12
     },
     {
@@ -240,7 +308,11 @@
       "style": "button",
       "text": "Car Tuning",
       "onClick": "onSettings",
-      "position": { "x": 18, "y": 166 },
+      "position": {
+        "x": 18,
+        "y": 167
+      },
+      "width": 176,
       "tabOrder": 13
     },
     {
@@ -249,14 +321,141 @@
       "style": "dropdown",
       "text": "NFS_4",
       "onClick": "onVersion",
-      "position": { "x": 28, "y": 132 },
+      "position": {
+        "x": 28,
+        "y": 132
+      },
       "width": 150,
-      "tabOrder": 14
+      "tabOrder": 14,
+      "visible": false
+    },
+    {
+      "type": "textfield",
+      "id": "carClassBadge",
+      "style": "small",
+      "colour": "#FFE46B",
+      "text": "",
+      "position": {
+        "x": 278,
+        "y": 356
+      },
+      "layer": 14
+    },
+    {
+      "type": "textfield",
+      "id": "statSpdLbl",
+      "style": "small",
+      "colour": "#A8D8FF",
+      "text": "Top Speed",
+      "position": {
+        "x": 278,
+        "y": 98
+      },
+      "layer": 14
+    },
+    {
+      "type": "image",
+      "id": "statSpdBg",
+      "resource": "nfs4PerfBlue",
+      "position": {
+        "x": 356,
+        "y": 96
+      },
+      "width": 146,
+      "height": 12,
+      "layer": 34
+    },
+    {
+      "type": "image",
+      "id": "statSpdFill",
+      "resource": "nfs4PerfRed",
+      "position": {
+        "x": 356,
+        "y": 96
+      },
+      "width": 100,
+      "height": 12,
+      "layer": 32
+    },
+    {
+      "type": "textfield",
+      "id": "statAccLbl",
+      "style": "small",
+      "colour": "#A8D8FF",
+      "text": "Acceleration",
+      "position": {
+        "x": 278,
+        "y": 78
+      },
+      "layer": 14
+    },
+    {
+      "type": "image",
+      "id": "statAccBg",
+      "resource": "nfs4PerfBlue",
+      "position": {
+        "x": 356,
+        "y": 76
+      },
+      "width": 146,
+      "height": 12,
+      "layer": 34
+    },
+    {
+      "type": "image",
+      "id": "statAccFill",
+      "resource": "nfs4PerfRed",
+      "position": {
+        "x": 356,
+        "y": 76
+      },
+      "width": 100,
+      "height": 12,
+      "layer": 32
+    },
+    {
+      "type": "textfield",
+      "id": "statHndLbl",
+      "style": "small",
+      "colour": "#A8D8FF",
+      "text": "Handling",
+      "position": {
+        "x": 278,
+        "y": 58
+      },
+      "layer": 14
+    },
+    {
+      "type": "image",
+      "id": "statHndBg",
+      "resource": "nfs4PerfBlue",
+      "position": {
+        "x": 356,
+        "y": 56
+      },
+      "width": 146,
+      "height": 12,
+      "layer": 34
+    },
+    {
+      "type": "image",
+      "id": "statHndFill",
+      "resource": "nfs4PerfRed",
+      "position": {
+        "x": 356,
+        "y": 56
+      },
+      "width": 100,
+      "height": 12,
+      "layer": 32
     },
     {
       "type": "shape",
       "id": "performancePanel",
-      "position": { "x": 276, "y": 58 },
+      "position": {
+        "x": 276,
+        "y": 58
+      },
       "right": 18,
       "height": 308,
       "colour": "#041434DC",
@@ -268,27 +467,145 @@
       "id": "performanceTitle",
       "style": "eyebrow",
       "text": "VEHICLE PERFORMANCE & SPECS",
-      "position": { "x": 286, "y": 346 },
+      "position": {
+        "x": 286,
+        "y": 346
+      },
       "layer": 10,
       "visible": false
     },
-    { "type": "textfield", "id": "performanceRow0", "style": "small", "text": "", "position": { "x": 286, "y": 322 }, "layer": 10, "visible": false },
-    { "type": "textfield", "id": "performanceRow1", "style": "small", "text": "", "position": { "x": 286, "y": 304 }, "layer": 10, "visible": false },
-    { "type": "textfield", "id": "performanceRow2", "style": "small", "text": "", "position": { "x": 286, "y": 286 }, "layer": 10, "visible": false },
-    { "type": "textfield", "id": "performanceRow3", "style": "small", "text": "", "position": { "x": 286, "y": 268 }, "layer": 10, "visible": false },
-    { "type": "textfield", "id": "performanceRow4", "style": "small", "text": "", "position": { "x": 286, "y": 250 }, "layer": 10, "visible": false },
-    { "type": "textfield", "id": "performanceRow5", "style": "small", "text": "", "position": { "x": 286, "y": 232 }, "layer": 10, "visible": false },
-    { "type": "textfield", "id": "performanceRow6", "style": "small", "text": "", "position": { "x": 286, "y": 214 }, "layer": 10, "visible": false },
-    { "type": "textfield", "id": "torqueTitle", "style": "eyebrow", "text": "", "position": { "x": 286, "y": 188 }, "layer": 10, "visible": false },
-    { "type": "shape", "id": "torqueGraph", "shape": "graph", "position": { "x": 290, "y": 86 }, "right": 32, "height": 90, "colour": "#5CC4FFFF", "layer": 10, "visible": false },
-    { "type": "textfield", "id": "torqueAxis", "style": "small", "text": "", "position": { "x": 286, "y": 68 }, "layer": 10, "visible": false },
+    {
+      "type": "textfield",
+      "id": "performanceRow0",
+      "style": "small",
+      "text": "",
+      "position": {
+        "x": 286,
+        "y": 322
+      },
+      "layer": 10,
+      "visible": false
+    },
+    {
+      "type": "textfield",
+      "id": "performanceRow1",
+      "style": "small",
+      "text": "",
+      "position": {
+        "x": 286,
+        "y": 304
+      },
+      "layer": 10,
+      "visible": false
+    },
+    {
+      "type": "textfield",
+      "id": "performanceRow2",
+      "style": "small",
+      "text": "",
+      "position": {
+        "x": 286,
+        "y": 286
+      },
+      "layer": 10,
+      "visible": false
+    },
+    {
+      "type": "textfield",
+      "id": "performanceRow3",
+      "style": "small",
+      "text": "",
+      "position": {
+        "x": 286,
+        "y": 268
+      },
+      "layer": 10,
+      "visible": false
+    },
+    {
+      "type": "textfield",
+      "id": "performanceRow4",
+      "style": "small",
+      "text": "",
+      "position": {
+        "x": 286,
+        "y": 250
+      },
+      "layer": 10,
+      "visible": false
+    },
+    {
+      "type": "textfield",
+      "id": "performanceRow5",
+      "style": "small",
+      "text": "",
+      "position": {
+        "x": 286,
+        "y": 232
+      },
+      "layer": 10,
+      "visible": false
+    },
+    {
+      "type": "textfield",
+      "id": "performanceRow6",
+      "style": "small",
+      "text": "",
+      "position": {
+        "x": 286,
+        "y": 214
+      },
+      "layer": 10,
+      "visible": false
+    },
+    {
+      "type": "textfield",
+      "id": "torqueTitle",
+      "style": "eyebrow",
+      "text": "",
+      "position": {
+        "x": 286,
+        "y": 188
+      },
+      "layer": 10,
+      "visible": false
+    },
+    {
+      "type": "shape",
+      "id": "torqueGraph",
+      "shape": "graph",
+      "position": {
+        "x": 290,
+        "y": 86
+      },
+      "right": 32,
+      "height": 90,
+      "colour": "#5CC4FFFF",
+      "layer": 10,
+      "visible": false
+    },
+    {
+      "type": "textfield",
+      "id": "torqueAxis",
+      "style": "small",
+      "text": "",
+      "position": {
+        "x": 286,
+        "y": 68
+      },
+      "layer": 10,
+      "visible": false
+    },
     {
       "type": "button",
       "id": "back",
       "style": "backBtn",
       "text": "Back...",
       "onClick": "onBack",
-      "position": { "x": 16, "y": 9 },
+      "position": {
+        "x": 16,
+        "y": 9
+      },
       "tabOrder": 15
     },
     {
@@ -297,8 +614,14 @@
       "style": "rbMain",
       "text": "ACCEPT",
       "onClick": "onGo",
-      "anchor": { "x": 1, "y": 0 },
-      "position": { "x": -408, "y": 5 },
+      "anchor": {
+        "x": 1,
+        "y": 0
+      },
+      "position": {
+        "x": -444,
+        "y": 5
+      },
       "tabOrder": 16
     },
     {
@@ -307,8 +630,14 @@
       "style": "rbSub",
       "text": "Career",
       "onClick": "onCareer",
-      "anchor": { "x": 1, "y": 0 },
-      "position": { "x": -266, "y": 8 },
+      "anchor": {
+        "x": 1,
+        "y": 0
+      },
+      "position": {
+        "x": -280,
+        "y": 9
+      },
       "tabOrder": 17
     },
     {
@@ -317,8 +646,14 @@
       "style": "rbSubRight",
       "text": "Main Menu",
       "onClick": "onPlay",
-      "anchor": { "x": 1, "y": 0 },
-      "position": { "x": -149, "y": 9 },
+      "anchor": {
+        "x": 1,
+        "y": 0
+      },
+      "position": {
+        "x": -140,
+        "y": 9
+      },
       "tabOrder": 18
     }
   ]

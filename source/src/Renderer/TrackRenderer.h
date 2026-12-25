@@ -31,7 +31,8 @@ namespace OpenNFS {
         void InitLightQuadBuffers();
 
         // Create and compile our GLSL programs from the shaders
-        TrackShader m_trackShader;
+        TrackShader m_trackOpaqueShader{true};
+        TrackShader m_trackShader{false};
         BillboardShader m_billboardShader;
 
         // Light billboard quad buffers

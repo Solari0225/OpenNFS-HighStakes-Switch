@@ -1,5 +1,7 @@
 #include "UIFontAtlas.h"
+#include "Utf8.h"
 #include <algorithm>
+#include <cstdlib>
 #include <Shared/FFN/BitmapFontReader.h>
 
 #include "g3log/g3log.hpp"
@@ -86,31 +88,44 @@ namespace OpenNFS {
             m_ownedFt = nullptr;
             return false;
         }
-        // 使用 2x 超采样像素尺寸光栅化，再乘 0.5 缩放，在 720p/1080p 下汉字锐利无锯齿
+        // 使用 2x 超采样像素尺寸光栅化，再按比例缩回设计像素，在 720p/1080p 下中英文均锐利无锯齿
         int const rasterPx = std::clamp(size * 2 + 2, 16, 64);
         FT_Set_Pixel_Sizes(m_ownedFace, 0, rasterPx);
         m_scale = static_cast<float>(size) / static_cast<float>(rasterPx);
 
-        m_atlasWidth = 1024;
-        m_atlasHeight = 1024;
-        m_dynCursorX = 1;
-        m_dynCursorY = 1;
+        // 大/中号图集使用 2048x2048（仅 4 MiB GL_R8）确保全游戏数千中英文字符永不满槽；小号使用 1024x1024
+        unsigned int const dim = (rasterPx >= 24) ? 2048u : 1024u;
+        m_atlasWidth = dim;
+        m_atlasHeight = dim;
+        m_dynCursorX = 2;
+        m_dynCursorY = 2;
         m_dynRowH = 0;
         m_characters.clear();
 
         std::vector<uint8_t> zeros(static_cast<size_t>(m_atlasWidth) * m_atlasHeight, 0);
+        GLint prevActive = GL_TEXTURE0;
+        GLint prevTex = 0;
+        glGetIntegerv(GL_ACTIVE_TEXTURE, &prevActive);
         glActiveTexture(GL_TEXTURE0);
+        glGetIntegerv(GL_TEXTURE_BINDING_2D, &prevTex);
+
         glGenTextures(1, &m_fontAtlasTexture);
         glBindTexture(GL_TEXTURE_2D, m_fontAtlasTexture);
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RED, m_atlasWidth, m_atlasHeight, 0, GL_RED, GL_UNSIGNED_BYTE, zeros.data());
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+        glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+        glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, static_cast<GLsizei>(m_atlasWidth), static_cast<GLsizei>(m_atlasHeight),
+                     0, GL_RED, GL_UNSIGNED_BYTE, zeros.data());
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        glBindTexture(GL_TEXTURE_2D, 0);
 
-        // 预载 ASCII 32..126 及基准汉字，其余简体汉字按需即时上传至 1024x1024 动态纹理
+        glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(prevTex));
+        glActiveTexture(static_cast<GLenum>(prevActive));
+
+        // 预载完整 ASCII 32..126 及基准汉字，其余简体汉字与符号在绘制前整句预光栅化上传
         for (uint32_t c = 32; c <= 126; ++c) {
             RasterizeDynamicGlyph(c);
         }
@@ -123,10 +138,21 @@ namespace OpenNFS {
             m_capHeight = static_cast<float>(rasterPx) * 0.72f;
         }
 
-        LOG(INFO) << "Dynamic UTF-8 font atlas ready: " << path << " (" << m_atlasWidth << "x" << m_atlasHeight
+        LOG(INFO) << "Unified UTF-8 font atlas ready: " << path << " (" << m_atlasWidth << "x" << m_atlasHeight
                   << ", rasterPx=" << rasterPx << ", capH=" << m_capHeight << ")";
         CreateQuad();
         return true;
+    }
+
+    void UIFontAtlas::EnsureGlyphs(std::string_view utf8Text) const {
+        if (!m_ownedFace || !m_fontAtlasTexture) return;
+        std::string_view rem = utf8Text;
+        while (!rem.empty()) {
+            uint32_t const cp = NextUtf8CodePoint(rem);
+            if (!m_characters.contains(cp)) {
+                RasterizeDynamicGlyph(cp);
+            }
+        }
     }
 
     bool UIFontAtlas::RasterizeDynamicGlyph(uint32_t const charIdx) const {
@@ -150,30 +176,43 @@ namespace OpenNFS {
         info.bt = static_cast<float>(g->bitmap_top);
 
         if (bw > 0 && bh > 0 && g->bitmap.buffer) {
-            if (m_dynCursorX + bw + 2 >= m_atlasWidth) {
-                m_dynCursorX = 1;
-                m_dynCursorY += m_dynRowH + 2;
+            constexpr unsigned int kPad = 3;
+            if (m_dynCursorX + bw + kPad >= m_atlasWidth) {
+                m_dynCursorX = 2;
+                m_dynCursorY += m_dynRowH + kPad;
                 m_dynRowH = 0;
             }
-            if (m_dynCursorY + bh + 2 >= m_atlasHeight) {
-                // 极端情况满槽时清空图集重排（1024x1024 可容纳 > 1600 个不同汉字，游戏全量文本远小于此）
+            if (m_dynCursorY + bh + kPad >= m_atlasHeight) {
                 return false;
             }
-            std::vector<uint8_t> tight(static_cast<size_t>(bw) * bh);
+            std::vector<uint8_t> tight(static_cast<size_t>(bw) * bh, 0);
+            int const pitch = g->bitmap.pitch;
             for (unsigned int r = 0; r < bh; ++r) {
-                std::copy_n(g->bitmap.buffer + r * g->bitmap.pitch, bw, tight.data() + r * bw);
+                unsigned int const srcRow = (pitch >= 0) ? r : (bh - 1 - r);
+                uint8_t const *src = g->bitmap.buffer + static_cast<std::ptrdiff_t>(srcRow) * std::abs(pitch);
+                std::copy_n(src, bw, tight.data() + static_cast<size_t>(r) * bw);
             }
+
+            GLint prevActive = GL_TEXTURE0;
             GLint prevTex = 0;
+            glGetIntegerv(GL_ACTIVE_TEXTURE, &prevActive);
+            glActiveTexture(GL_TEXTURE0);
             glGetIntegerv(GL_TEXTURE_BINDING_2D, &prevTex);
+
             glBindTexture(GL_TEXTURE_2D, m_fontAtlasTexture);
             glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+            glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+            glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+            glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
             glTexSubImage2D(GL_TEXTURE_2D, 0, static_cast<GLint>(m_dynCursorX), static_cast<GLint>(m_dynCursorY),
                             static_cast<GLsizei>(bw), static_cast<GLsizei>(bh), GL_RED, GL_UNSIGNED_BYTE, tight.data());
+
             glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(prevTex));
+            glActiveTexture(static_cast<GLenum>(prevActive));
 
             info.tx = static_cast<float>(m_dynCursorX) / static_cast<float>(m_atlasWidth);
             info.ty = static_cast<float>(m_dynCursorY) / static_cast<float>(m_atlasHeight);
-            m_dynCursorX += bw + 2;
+            m_dynCursorX += bw + kPad;
             m_dynRowH = std::max(m_dynRowH, bh);
         }
         m_characters.emplace(charIdx, info);
@@ -186,10 +225,14 @@ namespace OpenNFS {
             m_atlasWidth = font.width;
             m_atlasHeight = font.height;
             m_scale = size / font.baseline;
+            glActiveTexture(GL_TEXTURE0);
             glGenTextures(1, &m_fontAtlasTexture);
             glBindTexture(GL_TEXTURE_2D, m_fontAtlasTexture);
             glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RED, font.width, font.height, 0, GL_RED, GL_UNSIGNED_BYTE, font.coverage.data());
+            glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+            glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+            glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, font.width, font.height, 0, GL_RED, GL_UNSIGNED_BYTE, font.coverage.data());
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
@@ -215,7 +258,7 @@ namespace OpenNFS {
         glGenBuffers(1, &m_fontQuadVBO);
         glBindVertexArray(m_fontQuadVAO);
         glBindBuffer(GL_ARRAY_BUFFER, m_fontQuadVBO);
-        glBufferData(GL_ARRAY_BUFFER, sizeof(GLfloat) * 6 * 4, nullptr, GL_DYNAMIC_DRAW);
+        glBufferData(GL_ARRAY_BUFFER, sizeof(GLfloat) * 6 * 4 * 64, nullptr, GL_STREAM_DRAW);
         glEnableVertexAttribArray(0);
         glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 4 * sizeof(GLfloat), nullptr);
         glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -231,11 +274,9 @@ namespace OpenNFS {
     UIFontAtlas::CharacterInfo UIFontAtlas::GetCharacter(uint32_t const charIdx) const {
         if (auto it = m_characters.find(charIdx); it != m_characters.end())
             return it->second;
-        // 动态 UTF-8 TTF 字体实时按需光栅化（支持任意简体中文与符号）
         if (m_ownedFace && RasterizeDynamicGlyph(charIdx)) {
             return m_characters.at(charIdx);
         }
-        // 原版 NFS4 大标题字体 galext18.ffn 仅含小写字母 a-z，大写字母自动映射小写
         if (charIdx >= 'A' && charIdx <= 'Z') {
             uint32_t const lower = charIdx + ('a' - 'A');
             if (auto it = m_characters.find(lower); it != m_characters.end()) return it->second;

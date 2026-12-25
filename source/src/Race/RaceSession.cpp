@@ -22,8 +22,8 @@ namespace OpenNFS {
         if (m_pursuitManager.Active() && m_racerManager.HasNFS4Race()) {
             m_racerManager.SetHighStakesDecisionPolicy(m_pursuitManager.BuildDecisionPolicy());
         }
-        // 应用阶段 2 生涯带伤出赛或车损演示初始损伤
-        if (Config::get().race.playerInitialDamage > 0.01f) {
+        // 应用阶段 2 生涯带伤出赛或车损演示初始损伤（仅在车损开启时生效）
+        if (Config::get().race.damageEnabled && Config::get().race.playerInitialDamage > 0.01f) {
             m_playerAgent->vehicle->ApplyExternalDamage(Config::get().race.playerInitialDamage);
         }
         m_orbitalManager.Configure(m_track->Assets().sky.get(), m_track->Assets().conditions.night, m_track->Assets().conditions.weather);
@@ -377,7 +377,18 @@ namespace OpenNFS {
         if (!m_paused) m_uiManager.Update(m_inputManager);
         else {
             auto view = m_cameras.Driving().View();
+            bool const prevDamageEnabled = Config::get().race.damageEnabled;
             auto const action = m_pauseMenu.Draw(m_userParams, view);
+            if (prevDamageEnabled && !Config::get().race.damageEnabled) {
+                // 玩家在赛中关闭车损开关：立即修复全场车辆损伤与外壳形变
+                for (auto const &racer : m_racerManager.racers) {
+                    if (auto *sim = racer->vehicle->GetNFS4Simulation()) {
+                        sim->state.damage.RepairAll();
+                        sim->state.handling.powertrain.engineDamage = 0.f;
+                    }
+                    racer->vehicle->SyncDamageDeformation();
+                }
+            }
             if (view != m_cameras.Driving().View()) m_cameras.Driving().SetView(view);
             m_audio->ApplyVolumes();
             if (action == RacePauseMenu::Action::Continue) SetPaused(false);

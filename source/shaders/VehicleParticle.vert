@@ -7,10 +7,12 @@ uniform mat4 view;
 out vec3 uv;
 out vec4 tint;
 out float emission;
-out float fogDepth;
+out float vFogAmount;
 void main() {
     gl_Position = viewProjection * vec4(position, 1.0);
-    fogDepth = max(0.0, -(view * vec4(position, 1.0)).z);
+    float fogDepth = max(0.0, -(view * vec4(position, 1.0)).z);
+    // 将烟雾雾效查表前移至顶点阶段，彻底消灭粒子片元每像素 log2/exp2 与 fogTable[64] 动态查表
+    vFogAmount = ComputeFogAmount(fogDepth);
     uv = textureCoordinate;
     tint = colour;
     emission = additive;

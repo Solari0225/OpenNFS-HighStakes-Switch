@@ -17,6 +17,7 @@ out vec3 surfaceNormal;
 // CSM
 out vec3 fragPosWorldSpace;
 out float clipSpaceZ;
+out float vFogAmount;
 
 // Values that stay constant for the whole mesh.
 uniform mat4 projectionMatrix, viewMatrix, transformationMatrix;
@@ -41,6 +42,8 @@ void main(){
     // Calculate clip space position for cascade selection
     vec4 viewSpacePos = viewMatrix * worldPosition;
     clipSpaceZ = -viewSpacePos.z;  // Positive view-space depth
+    // 将 Voodoo/Glide 查表雾计算前移至顶点阶段，消除每像素 log2/exp2 与 fogTable[64] 动态查表
+    vFogAmount = ComputeFogAmount(clipSpaceZ);
 
 	// Output position of the vertex, in clip space : MVP * position
     gl_Position = projectionMatrix * viewSpacePos;

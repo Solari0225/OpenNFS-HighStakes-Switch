@@ -12,14 +12,20 @@
       "id": "title",
       "style": "title",
       "text": "options",
-      "position": { "x": 118, "y": 445 }
+      "position": {
+        "x": 118,
+        "y": 445
+      }
     },
     {
       "type": "textfield",
       "id": "subtitle",
       "style": "subtitle",
       "text": "Car Tuning, Audio & Display",
-      "position": { "x": 126, "y": 428 }
+      "position": {
+        "x": 126,
+        "y": 428
+      }
     },
     {
       "type": "dropdown",
@@ -27,8 +33,11 @@
       "style": "dropdown",
       "text": "Language: English",
       "onClick": "onLanguage",
-      "position": { "x": 12, "y": 384 },
-      "width": 176,
+      "position": {
+        "x": 16,
+        "y": 384
+      },
+      "width": 194,
       "tabOrder": 0
     },
     {
@@ -37,8 +46,11 @@
       "style": "dropdown",
       "text": "Render: 3dfx Glide HD",
       "onClick": "onRenderMode",
-      "position": { "x": 6, "y": 356 },
-      "width": 176,
+      "position": {
+        "x": 10,
+        "y": 357
+      },
+      "width": 194,
       "tabOrder": 1
     },
     {
@@ -47,8 +59,11 @@
       "style": "dropdown",
       "text": "Fog: 3dfx Classic",
       "onClick": "onGlideFog",
-      "position": { "x": 3, "y": 328 },
-      "width": 176,
+      "position": {
+        "x": 5,
+        "y": 330
+      },
+      "width": 194,
       "tabOrder": 2
     },
     {
@@ -57,9 +72,25 @@
       "style": "dropdown",
       "text": "3dfx Dither: Off",
       "onClick": "onGlideDither",
-      "position": { "x": 1, "y": 300 },
-      "width": 176,
+      "position": {
+        "x": 2,
+        "y": 303
+      },
+      "width": 194,
       "tabOrder": 3
+    },
+    {
+      "type": "dropdown",
+      "id": "damageEnabled",
+      "style": "dropdown",
+      "text": "Damage: On",
+      "onClick": "onDamage",
+      "position": {
+        "x": 1,
+        "y": 276
+      },
+      "width": 194,
+      "tabOrder": 4
     },
     {
       "type": "dropdown",
@@ -67,39 +98,51 @@
       "style": "dropdown",
       "text": "Show FPS: Off",
       "onClick": "onShowFps",
-      "position": { "x": 1, "y": 272 },
-      "width": 176,
-      "tabOrder": 4
+      "position": {
+        "x": 1,
+        "y": 249
+      },
+      "width": 194,
+      "tabOrder": 5
     },
     {
       "type": "dropdown",
       "id": "raceHud",
       "style": "dropdown",
-      "text": "HUD: Automatic",
+      "text": "HUD: Original Big",
       "onClick": "onRaceHud",
-      "position": { "x": 3, "y": 244 },
-      "width": 176,
-      "tabOrder": 5
+      "position": {
+        "x": 2,
+        "y": 222
+      },
+      "width": 194,
+      "tabOrder": 6
     },
     {
       "type": "dropdown",
-      "id": "hudUnits",
+      "id": "damageStyle",
       "style": "dropdown",
-      "text": "Speed: km/h",
-      "onClick": "onHudUnits",
-      "position": { "x": 6, "y": 216 },
-      "width": 176,
-      "tabOrder": 6
+      "text": "Dmg Bar: Original",
+      "onClick": "onDamageStyle",
+      "position": {
+        "x": 5,
+        "y": 195
+      },
+      "width": 194,
+      "tabOrder": 7
     },
     {
       "type": "dropdown",
       "id": "hudInstruments",
       "style": "dropdown",
-      "text": "Gauges: Digital",
+      "text": "Gauges: Analog",
       "onClick": "onHudInstruments",
-      "position": { "x": 11, "y": 188 },
-      "width": 176,
-      "tabOrder": 7
+      "position": {
+        "x": 9,
+        "y": 168
+      },
+      "width": 194,
+      "tabOrder": 8
     },
     {
       "type": "dropdown",
@@ -107,19 +150,25 @@
       "style": "dropdown",
       "text": "Mirror: On",
       "onClick": "onRearView",
-      "position": { "x": 16, "y": 160 },
-      "width": 176,
-      "tabOrder": 8
+      "position": {
+        "x": 14,
+        "y": 141
+      },
+      "width": 194,
+      "tabOrder": 9
     },
     {
       "type": "dropdown",
-      "id": "minimap",
+      "id": "hudUnits",
       "style": "dropdown",
-      "text": "Map: NFS3",
-      "onClick": "onMinimap",
-      "position": { "x": 22, "y": 132 },
-      "width": 176,
-      "tabOrder": 9
+      "text": "Speed: km/h",
+      "onClick": "onHudUnits",
+      "position": {
+        "x": 20,
+        "y": 114
+      },
+      "width": 194,
+      "tabOrder": 10
     },
     {
       "type": "dropdown",
@@ -127,10 +176,13 @@
       "style": "dropdown",
       "text": "Menu Music",
       "onClick": "onMusicSong",
-      "position": { "x": 28, "y": 104 },
-      "width": 176,
+      "position": {
+        "x": 27,
+        "y": 87
+      },
+      "width": 194,
       "entryWidth": 212,
-      "tabOrder": 10
+      "tabOrder": 11
     },
     {
       "type": "dropdown",
@@ -138,16 +190,22 @@
       "style": "dropdown",
       "text": "Debug tools: Off",
       "onClick": "onDebugTools",
-      "position": { "x": 34, "y": 76 },
-      "width": 176,
-      "tabOrder": 11
+      "position": {
+        "x": 34,
+        "y": 60
+      },
+      "width": 194,
+      "tabOrder": 12
     },
     {
       "type": "textfield",
       "id": "tuningHeading",
       "style": "eyebrow",
       "text": "CAR TUNING  -  LIVE NFS4 PHYSICS",
-      "position": { "x": 236, "y": 404 }
+      "position": {
+        "x": 236,
+        "y": 404
+      }
     },
     {
       "type": "slider",
@@ -160,11 +218,14 @@
       "right": 26,
       "height": 22,
       "font": "Menu",
-      "textScale": 0.80,
+      "textScale": 0.86,
       "colour": "#B4DAFF",
       "accent": "#56B8FF",
       "hoverColour": "#FFF478",
-      "position": { "x": 234, "y": 376 }
+      "position": {
+        "x": 234,
+        "y": 376
+      }
     },
     {
       "type": "slider",
@@ -177,11 +238,14 @@
       "right": 26,
       "height": 22,
       "font": "Menu",
-      "textScale": 0.80,
+      "textScale": 0.86,
       "colour": "#B4DAFF",
       "accent": "#56B8FF",
       "hoverColour": "#FFF478",
-      "position": { "x": 234, "y": 350 }
+      "position": {
+        "x": 234,
+        "y": 350
+      }
     },
     {
       "type": "slider",
@@ -194,11 +258,14 @@
       "right": 26,
       "height": 22,
       "font": "Menu",
-      "textScale": 0.80,
+      "textScale": 0.86,
       "colour": "#B4DAFF",
       "accent": "#56B8FF",
       "hoverColour": "#FFF478",
-      "position": { "x": 234, "y": 324 }
+      "position": {
+        "x": 234,
+        "y": 324
+      }
     },
     {
       "type": "slider",
@@ -211,11 +278,14 @@
       "right": 26,
       "height": 22,
       "font": "Menu",
-      "textScale": 0.80,
+      "textScale": 0.86,
       "colour": "#B4DAFF",
       "accent": "#56B8FF",
       "hoverColour": "#FFF478",
-      "position": { "x": 234, "y": 298 }
+      "position": {
+        "x": 234,
+        "y": 298
+      }
     },
     {
       "type": "slider",
@@ -228,11 +298,14 @@
       "right": 26,
       "height": 22,
       "font": "Menu",
-      "textScale": 0.80,
+      "textScale": 0.86,
       "colour": "#FFE46B",
       "accent": "#56B8FF",
       "hoverColour": "#FFFFFF",
-      "position": { "x": 234, "y": 272 }
+      "position": {
+        "x": 234,
+        "y": 272
+      }
     },
     {
       "type": "textfield",
@@ -240,13 +313,19 @@
       "style": "small",
       "colour": "#FFE46B",
       "text": "",
-      "position": { "x": 238, "y": 254 }
+      "position": {
+        "x": 238,
+        "y": 254
+      }
     },
     {
       "type": "image",
       "id": "ruleAudio",
       "resource": "nfs4HoriRule",
-      "position": { "x": 234, "y": 240 },
+      "position": {
+        "x": 234,
+        "y": 240
+      },
       "right": 26,
       "height": 6,
       "sliceLeft": 24,
@@ -258,7 +337,10 @@
       "id": "audioHeading",
       "style": "eyebrow",
       "text": "AUDIO VOLUME",
-      "position": { "x": 236, "y": 224 }
+      "position": {
+        "x": 236,
+        "y": 224
+      }
     },
     {
       "type": "slider",
@@ -271,11 +353,14 @@
       "right": 26,
       "height": 22,
       "font": "Menu",
-      "textScale": 0.80,
+      "textScale": 0.86,
       "colour": "#B4DAFF",
       "accent": "#56B8FF",
       "hoverColour": "#FFF478",
-      "position": { "x": 234, "y": 196 }
+      "position": {
+        "x": 234,
+        "y": 196
+      }
     },
     {
       "type": "slider",
@@ -288,17 +373,23 @@
       "right": 26,
       "height": 22,
       "font": "Menu",
-      "textScale": 0.80,
+      "textScale": 0.86,
       "colour": "#B4DAFF",
       "accent": "#56B8FF",
       "hoverColour": "#FFF478",
-      "position": { "x": 234, "y": 170 }
+      "position": {
+        "x": 234,
+        "y": 170
+      }
     },
     {
       "type": "image",
       "id": "ruleControls",
       "resource": "nfs4HoriRule",
-      "position": { "x": 234, "y": 154 },
+      "position": {
+        "x": 234,
+        "y": 154
+      },
       "right": 26,
       "height": 6,
       "sliceLeft": 24,
@@ -310,7 +401,10 @@
       "id": "controls",
       "style": "eyebrow",
       "text": "SWITCH CONTROLS (DRIVE / COP / REPLAY)",
-      "position": { "x": 236, "y": 138 }
+      "position": {
+        "x": 236,
+        "y": 138
+      }
     },
     {
       "type": "textfield",
@@ -318,7 +412,10 @@
       "style": "small",
       "colour": "#CBE4FF",
       "text": "ZR/A: Accel   ZL/B: Brake   L-STICK: Steer   Y: Handbrake",
-      "position": { "x": 236, "y": 120 }
+      "position": {
+        "x": 236,
+        "y": 121
+      }
     },
     {
       "type": "textfield",
@@ -326,7 +423,10 @@
       "style": "small",
       "colour": "#CBE4FF",
       "text": "L/R: Shift   X: Camera   MINUS: Map   DOWN: Reset   +: Pause",
-      "position": { "x": 236, "y": 104 }
+      "position": {
+        "x": 236,
+        "y": 104
+      }
     },
     {
       "type": "textfield",
@@ -334,7 +434,10 @@
       "style": "small",
       "colour": "#FFE46B",
       "text": "BE THE COP: UP Siren  |  L/L3 Roadblock  |  R/R3 Chopper",
-      "position": { "x": 236, "y": 88 }
+      "position": {
+        "x": 236,
+        "y": 87
+      }
     },
     {
       "type": "textfield",
@@ -342,7 +445,10 @@
       "style": "small",
       "colour": "#88E8B8",
       "text": "REPLAY (Pause -> Watch Replay): A Pause | L/R Speed | X Cam",
-      "position": { "x": 236, "y": 72 }
+      "position": {
+        "x": 236,
+        "y": 70
+      }
     },
     {
       "type": "button",
@@ -350,7 +456,10 @@
       "style": "backBtn",
       "text": "Back...",
       "onClick": "onBack",
-      "position": { "x": 16, "y": 9 },
+      "position": {
+        "x": 16,
+        "y": 9
+      },
       "tabOrder": 19
     },
     {
@@ -359,8 +468,14 @@
       "style": "rbMain",
       "text": "MAIN MENU",
       "onClick": "onPlay",
-      "anchor": { "x": 1, "y": 0 },
-      "position": { "x": -408, "y": 5 },
+      "anchor": {
+        "x": 1,
+        "y": 0
+      },
+      "position": {
+        "x": -444,
+        "y": 5
+      },
       "tabOrder": 20
     },
     {
@@ -369,8 +484,14 @@
       "style": "rbSub",
       "text": "Career",
       "onClick": "onCareer",
-      "anchor": { "x": 1, "y": 0 },
-      "position": { "x": -266, "y": 8 },
+      "anchor": {
+        "x": 1,
+        "y": 0
+      },
+      "position": {
+        "x": -280,
+        "y": 9
+      },
       "tabOrder": 21
     },
     {
@@ -379,8 +500,14 @@
       "style": "rbSubRight",
       "text": "Showcase",
       "onClick": "onShowcase",
-      "anchor": { "x": 1, "y": 0 },
-      "position": { "x": -149, "y": 9 },
+      "anchor": {
+        "x": 1,
+        "y": 0
+      },
+      "position": {
+        "x": -140,
+        "y": 9
+      },
       "tabOrder": 22
     }
   ]

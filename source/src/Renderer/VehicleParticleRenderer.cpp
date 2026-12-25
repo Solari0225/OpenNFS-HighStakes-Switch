@@ -49,24 +49,67 @@ namespace OpenNFS {
     }
     void VehicleParticleRenderer::Render(BaseCamera const &camera, VehicleParticles const &system, FogParameters const &fog) {
         if (!system.ActiveCount() || !m_program || !*m_program) return;
-        m_sortedBuf.clear();
-        for (auto const &particle : system.Particles()) if (particle.remaining) m_sortedBuf.push_back(&particle);
-        if (m_sortedBuf.empty()) return;
         auto const &view = camera.viewMatrix;
-        auto depth = [&](auto const *p) { return -(view * glm::vec4(p->position, 1)).z; };
-        std::stable_sort(m_sortedBuf.begin(), m_sortedBuf.end(), [&](auto a, auto b) { return depth(a) > depth(b); });
+        m_sortedBuf.clear();
+        for (auto const &particle : system.Particles()) {
+            if (!particle.remaining || particle.size <= 0.005f || particle.colour.a <= 0.005f) continue;
+            glm::vec4 const vp = view * glm::vec4(particle.position, 1.0f);
+            float const depth = -vp.z;
+#ifdef __SWITCH__
+            // 剔除相机背后、贴脸糊镜（单颗占满全屏）以及 58m 外远景细小粒子，保护像素填充率
+            if (depth <= 1.75f || depth > 58.0f) continue;
+            if (std::abs(vp.x) > depth * 1.25f + particle.size || std::abs(vp.y) > depth * 0.90f + particle.size) continue;
+            float const ratio = particle.size / depth;
+            float const fill = ratio * ratio * 1.55f;
+#else
+            if (depth <= 0.5f || depth > 140.0f) continue;
+            float const fill = 0.f;
+#endif
+            m_sortedBuf.push_back({&particle, depth, fill});
+        }
+        if (m_sortedBuf.empty()) return;
+
+#ifdef __SWITCH__
+        // 屏幕像素混合面积硬预算（按近→远优先保留视觉主烟雾，满额即裁冗余重叠片，再翻转回远→近正确混合）
+        std::sort(m_sortedBuf.begin(), m_sortedBuf.end(),
+                  [](SortedParticle const &a, SortedParticle const &b) { return a.depth < b.depth; });
+        constexpr float kMaxScreenFillBudget = 1.65f;
+        constexpr size_t kMaxSwitchParticles = 68;
+        float accumFill = 0.f;
+        size_t keepCount = 0;
+        for (size_t i = 0; i < m_sortedBuf.size() && keepCount < kMaxSwitchParticles; ++i) {
+            if (keepCount >= 10 && accumFill + m_sortedBuf[i].screenFill > kMaxScreenFillBudget) {
+                continue;
+            }
+            accumFill += m_sortedBuf[i].screenFill;
+            m_sortedBuf[keepCount++] = m_sortedBuf[i];
+        }
+        m_sortedBuf.resize(keepCount);
+        std::reverse(m_sortedBuf.begin(), m_sortedBuf.end());
+#else
+        std::stable_sort(m_sortedBuf.begin(), m_sortedBuf.end(),
+                         [](SortedParticle const &a, SortedParticle const &b) { return a.depth > b.depth; });
+#endif
+
         glm::vec3 const right{view[0][0], view[1][0], view[2][0]}, up{view[0][1], view[1][1], view[2][1]};
         m_verticesBuf.clear();
         m_verticesBuf.reserve(m_sortedBuf.size() * 6);
-        for (auto const *p : m_sortedBuf) {
+        for (auto const &item : m_sortedBuf) {
+            auto const *p = item.p;
             float const angle = p->turns * 2.f * std::numbers::pi_v<float>;
-            auto const x = (right * std::cos(angle) + up * std::sin(angle)) * p->size;
-            auto const y = (up * std::cos(angle) - right * std::sin(angle)) * p->size;
+            float const c = std::cos(angle), s = std::sin(angle);
+            // 极近镜头平滑缩减尺寸，避免单颗大烟雾突然横扫半屏
+            float const nearScale = std::clamp((item.depth - 1.5f) * 0.5f, 0.35f, 1.0f);
+            float const drawSize = p->size * nearScale;
+            auto const x = (right * c + up * s) * drawSize;
+            auto const y = (up * c - right * s) * drawSize;
             glm::vec3 const corners[]{p->position - x + y, p->position - x - y, p->position + x - y, p->position + x + y};
             glm::vec2 const uv[]{{0,0},{0,1},{1,1},{1,0}};
+            float const addFlag = system.Assets().definitions[p->type].additive ? 1.f : 0.f;
             for (unsigned i : {0u,1u,2u,0u,2u,3u})
-                m_verticesBuf.push_back({corners[i], {uv[i], float(p->type)}, p->colour, system.Assets().definitions[p->type].additive ? 1.f : 0.f});
+                m_verticesBuf.push_back({corners[i], {uv[i], float(p->type)}, p->colour, addFlag});
         }
+        if (m_verticesBuf.empty()) return;
         if (!m_texture) Load(system.Assets());
         if (!m_vao) {
             glGenVertexArrays(1, &m_vao);
@@ -82,7 +125,14 @@ namespace OpenNFS {
             glBindVertexArray(m_vao);
             glBindBuffer(GL_ARRAY_BUFFER, m_buffer);
         }
-        glBufferData(GL_ARRAY_BUFFER, m_verticesBuf.size() * sizeof(Vertex), m_verticesBuf.data(), GL_STREAM_DRAW);
+        size_t const uploadBytes = m_verticesBuf.size() * sizeof(Vertex);
+        if (uploadBytes > m_bufferCapacity) {
+            m_bufferCapacity = std::max(uploadBytes, size_t(VehicleParticles::Capacity) * 6 * sizeof(Vertex));
+            glBufferData(GL_ARRAY_BUFFER, m_bufferCapacity, nullptr, GL_STREAM_DRAW);
+        } else {
+            glBufferData(GL_ARRAY_BUFFER, m_bufferCapacity, nullptr, GL_STREAM_DRAW);
+        }
+        glBufferSubData(GL_ARRAY_BUFFER, 0, uploadBytes, m_verticesBuf.data());
         glActiveTexture(GL_TEXTURE0);
         glUseProgram(*m_program);
         glBindTexture(GL_TEXTURE_2D_ARRAY, m_texture);

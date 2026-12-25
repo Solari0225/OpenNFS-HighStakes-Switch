@@ -60,6 +60,14 @@ namespace OpenNFS {
         // Register the Track
         for (auto const &trackBlockEntities : track->perTrackblockEntities) {
             for (auto const &entity : trackBlockEntities) {
+                if (entity->Animated()) {
+                    m_animatedTrackEntities.push_back(entity);
+                }
+                if (entity->Animated() || entity->Dynamic()) {
+                    m_dynamicTrackEntities.push_back(entity);
+                } else if (!entity->Model().textureAnimations.empty()) {
+                    m_texAnimTrackEntities.push_back(entity);
+                }
                 int collisionMask = COL_RAY | COL_CAR | COL_DYNAMIC_TRACK;
                 if (!entity->Collidable()) {
                     continue;
@@ -135,13 +143,18 @@ namespace OpenNFS {
     }
 
     void PhysicsManager::StepSimulation(float const dt, std::vector<uint32_t> const &racerResidentTrackblockIDs) {
+        // 夹紧单帧物理步长上限，彻底防止低帧瞬间引发多步物理叠加的卡顿雪崩 (Spiral of Death)
+        float const clampedDt = std::clamp(dt, 0.0f, 0.05f);
         if (m_nfs4Roads) {
-            m_nfs4Accumulator += std::max(0.0f, dt);
             constexpr float tick = NFS4::kPositionStepSeconds;
+            m_nfs4Accumulator = std::min(m_nfs4Accumulator + clampedDt, static_cast<double>(tick) * 2.5);
             std::vector<NFS4::SimulationVehicle *> vehicles;
+            vehicles.reserve(m_activeVehicles.size());
             for (auto const &car : m_activeVehicles)
                 if (car->GetNFS4Simulation()) vehicles.push_back(car->GetNFS4Simulation());
-            while (m_nfs4Accumulator >= tick) {
+            int steps = 0;
+            while (m_nfs4Accumulator >= tick && steps < 2) {
+                ++steps;
                 for (auto const &car : m_activeVehicles)
                     if (car->GetNFS4Simulation()) car->BeginStep();
                 NFS4::SimulationScene const scene{
@@ -150,31 +163,49 @@ namespace OpenNFS {
                         auto const interaction = m_nfs4RoadsideState.Resolve(body, object, body.playerIndex != 0);
                         if (interaction.breakAnimation) {
                             if (auto found = m_nfs4Props.find(object.stateIndex); found != m_nfs4Props.end()) {
-                                auto &entity = *found->second;
-                                entity.AnchorProp(false);
-                                auto velocity = body.body.velocity;
-                                // The original decides when the object breaks. Shared
-                                // rigid-body presentation supplies the subsequent tumble.
-                                entity.RigidBody()->setLinearVelocity(btVector3(-velocity.x * .5f, 2.f, velocity.z * .5f));
-                                entity.RigidBody()->setAngularVelocity(btVector3(velocity.z * .2f, 0, velocity.x * .2f));
+                                auto &entity = found->second;
+                                auto const &velocity = body.body.velocity;
+                                float const spd = std::sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
+                                BrokenPropBody prop;
+                                prop.entity = entity;
+                                prop.pos = entity->Model().position;
+                                prop.groundY = prop.pos.y;
+                                prop.orient = entity->Model().orientation;
+                                prop.vel = glm::vec3(-velocity.x * 0.52f, std::clamp(2.4f + spd * 0.08f, 2.2f, 5.8f), velocity.z * 0.52f);
+                                prop.angVel = glm::vec3(velocity.z * 0.24f, 2.4f, velocity.x * 0.24f);
+                                prop.remaining = 3.5f;
+                                // 用 O(k) 轻量抛物线刚体动画替代重型全赛道 Bullet stepSimulation（消除撞飞路牌后 6 秒 10 FPS 卡顿）
+                                auto it = std::find_if(m_activeBrokenProps.begin(), m_activeBrokenProps.end(),
+                                                       [&](BrokenPropBody const &p) { return p.entity == entity; });
+                                if (it != m_activeBrokenProps.end()) {
+                                    *it = std::move(prop);
+                                } else {
+                                    if (m_activeBrokenProps.size() >= 16) m_activeBrokenProps.erase(m_activeBrokenProps.begin());
+                                    m_activeBrokenProps.push_back(std::move(prop));
+                                }
                             }
                         }
                         return interaction.response;
                     }};
                 m_nfs4Context.raceRunning = static_cast<int>(m_nfs4Context.tick) >= m_nfs4Context.raceStartTick;
+                m_nfs4Context.damageEnabled = Config::get().race.damageEnabled;
                 NFS4::StepSimulation(vehicles, scene, m_nfs4Context, m_nfs4Random, m_nfs4Callbacks);
                 m_nfs4Scenery.Advance(static_cast<int>(m_nfs4Context.tick));
                 for (auto const &car : m_activeVehicles) car->FinishStep(m_pDynamicsWorld.get(), tick);
-                StepScenery(tick);
+                if (!m_activeBrokenProps.empty()) {
+                    StepBrokenProps(tick);
+                }
                 if (m_nfs4PostTick) m_nfs4PostTick(m_nfs4Context);
                 ++m_nfs4Context.tick;
                 m_nfs4Accumulator -= tick;
             }
             UpdateNFS4SceneryModels();
         } else if (m_nfs3Roads) {
-            m_nfs3Accumulator += std::max(0.0f, dt);
             constexpr float tick = NFS3::kPositionStepSeconds;
-            while (m_nfs3Accumulator >= tick) {
+            m_nfs3Accumulator = std::min(m_nfs3Accumulator + clampedDt, static_cast<double>(tick) * 2.5);
+            int steps = 0;
+            while (m_nfs3Accumulator >= tick && steps < 2) {
+                ++steps;
                 if ((m_nfs3Tick & 1u) == 0 && m_nfs3ControlTick) m_nfs3ControlTick();
                 for (auto const &car : m_activeVehicles) {
                     if (car->physicsModel == PhysicsModel::NFS3_PC) car->BeginStep();
@@ -211,6 +242,38 @@ namespace OpenNFS {
         }
 
         UpdateTrackPresentation(dt);
+    }
+
+    void PhysicsManager::StepBrokenProps(float const deltaTime) {
+        if (m_activeBrokenProps.empty() || deltaTime <= 0.f) return;
+        for (auto it = m_activeBrokenProps.begin(); it != m_activeBrokenProps.end();) {
+            auto &p = *it;
+            p.remaining -= deltaTime;
+            p.vel.y -= 9.81f * deltaTime;
+            p.pos += p.vel * deltaTime;
+            float const angSpeed = glm::length(p.angVel);
+            if (angSpeed > 1e-4f) {
+                glm::quat const dq = glm::angleAxis(angSpeed * deltaTime, p.angVel / angSpeed);
+                p.orient = glm::normalize(dq * p.orient);
+            }
+            if (p.pos.y <= p.groundY && p.vel.y < 0.f) {
+                p.pos.y = p.groundY;
+                p.vel.y = -p.vel.y * 0.34f;
+                p.vel.x *= 0.62f;
+                p.vel.z *= 0.62f;
+                p.angVel *= 0.62f;
+                if (std::fabs(p.vel.y) < 0.35f) p.vel.y = 0.f;
+            }
+            if (p.entity) {
+                p.entity->SetAnimatedPose(p.pos, glm::mat3_cast(p.orient));
+                m_track->cullTree.updateObject(p.entity);
+            }
+            if (p.remaining <= 0.f) {
+                it = m_activeBrokenProps.erase(it);
+            } else {
+                ++it;
+            }
+        }
     }
 
     void PhysicsManager::StepScenery(float deltaTime) {
@@ -251,14 +314,18 @@ namespace OpenNFS {
             m_nfs4Scenery.Advance(static_cast<int>(m_scenerySeconds * 64.));
             UpdateNFS4SceneryModels();
         }
-        // Animation and dynamic props remain active outside the racers' blocks.
-        // Update their world bounds before the next visibility query.
-        for (auto const &block : m_track->perTrackblockEntities) {
-            for (auto const &entity : block) {
-                if (!entity->Animated() && !entity->Dynamic()) {
-                    entity->Model().AdvanceTextures(dt);
-                    continue;
-                }
+        // 仅更新真正含动画或动态物理的赛道实体，消除每帧空转遍历近千个静态合批对象
+        for (auto const &entity : m_texAnimTrackEntities) {
+            entity->Model().AdvanceTextures(dt);
+        }
+        if (m_nfs4Roads) {
+            // NFS4 原生物理模式下，静止路牌不参与 Bullet 刚体同步，仅更新真正的动画赛道物体
+            for (auto const &entity : m_animatedTrackEntities) {
+                entity->Update(dt);
+                m_track->cullTree.updateObject(entity);
+            }
+        } else {
+            for (auto const &entity : m_dynamicTrackEntities) {
                 entity->Update(dt);
                 m_track->cullTree.updateObject(entity);
             }

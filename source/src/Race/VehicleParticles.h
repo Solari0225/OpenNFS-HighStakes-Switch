@@ -28,7 +28,12 @@ namespace OpenNFS {
     // camera visibility. A bounded pool keeps full fields predictable.
     class VehicleParticles {
       public:
+#ifdef __SWITCH__
+        // Switch 端收紧粒子池上限至 120，兼顾轮胎烟雾/雪雾浓密感与 Tegra X1 像素填充率
+        static constexpr unsigned Capacity = 120;
+#else
         static constexpr unsigned Capacity = 600;
+#endif
         explicit VehicleParticles(LibOpenNFS::ParticleAssets assets = {}) : m_assets(std::move(assets)) {}
         void Advance(std::uint64_t tick);
         void Emit(std::uint64_t tick, WheelParticleInput const &wheel);

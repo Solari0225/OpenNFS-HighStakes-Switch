@@ -14,15 +14,15 @@
 
 ---
 
-### In-Game & Menu Captures / 实机与模拟器实拍预览
+### In-Game & Menu Captures / 实机与模拟器实拍预览 (`v1.1.0`)
 
-| Docked 1080p Main Menu (New 3D Holo Turntable · 60 FPS)<br>底座 1080p 中文主菜单（新版 3D 全息双环展台 · 60 帧） | Handheld 720p Track Select (16:9 Zero-Stretch · 60 FPS)<br>掌机 720p 英文选赛道（原比例零拉伸零裁切 · 60 帧） |
+| Main Menu — Simplified Chinese (`简体中文/English` + Zero-Overlap Bottom Bar)<br>中文主菜单（首页一键双语切换 + 右下角独立零重叠按键 · 60 FPS） | Main Menu — English (Auto-Matched to Switch System Language)<br>英文主菜单（根据 Switch 系统语言自动匹配 · 60 FPS） |
 | :---: | :---: |
-| ![Docked 1080p Main Menu](docs/screenshots/v9_01_romfs_zh_mainmenu_1080p.png) | ![Handheld 720p Track Select](docs/screenshots/v9_02_romfs_en_trackselect_720p.png) |
+| ![Main Menu ZH](docs/screenshots/v11_01_zh_mainmenu.png) | ![Main Menu EN](docs/screenshots/v11_02_en_mainmenu.png) |
 
-| Handheld 720p Hot Pursuit (3D Roadblock & Dynamic Sirens · 60 FPS)<br>掌机 720p 警匪追逐（3D 路障 + 实时红蓝警灯照路 · 60 帧） | Docked 1080p Empire City Night Rain (Modern 3D · FIFO 4.83%)<br>底座 1080p 夜雨帝国都市（Modern 3D 满帧 · FIFO 4.83%） |
+| 1:1 Original In-Race HUD & Hot Pursuit (60 Hz Mirror · 60 FPS)<br>1:1 原版赛内 HUD 与警匪追逐（60Hz 后视镜 · 真机满帧 60 FPS） | Snowy Ridge Race & Classic Instruments (Modern 3D / 3dfx Dual Mode)<br>阿尔卑斯冰雪隘口竞速与原版仪表（Modern 3D / 3dfx 双管线） |
 | :---: | :---: |
-| ![Handheld 720p Hot Pursuit](docs/screenshots/v9_04_romfs_pursuit_720p.png) | ![Docked 1080p Empire City Night Rain](docs/screenshots/v9_05_romfs_empire_night_rain_1080p.png) |
+| ![Hot Pursuit HUD](docs/screenshots/v11_03_zh_pursuit_hud.png) | ![Snowy Race HUD](docs/screenshots/v11_04_zh_race_hud.png) |
 
 ---
 
@@ -36,7 +36,7 @@
 
 `OpenNFS-HighStakes-Switch` is forked from [OpenNFS](https://github.com/OpenNFS/OpenNFS) **`v0.4` (Commit `7b4bc80`, MIT License)**. While preserving OpenNFS's core EA format parsers and engine foundations, this port introduces massive Nintendo Switch platform adaptations and completes missing 1999 PC *High Stakes* gameplay, audiovisual, UI, and graphics features (**124 modified upstream files `+7,163 / -3,181` lines**, **27 brand-new C++20 source files totaling `5,744` lines**, plus a full cross-platform Windows/macOS NSP builder toolchain).
 
-> For a detailed module-by-module breakdown, see [docs/ARCHITECTURE_AND_UPSTREAM.md](docs/ARCHITECTURE_AND_UPSTREAM.md).
+> For a detailed module-by-module breakdown, see [docs/ARCHITECTURE_AND_UPSTREAM.md](docs/ARCHITECTURE_AND_UPSTREAM.md). For `v1.1.0` highlights (real Switch hardware 60 FPS stutter fixes, 60 Hz rearview mirror, 3D spike strips, 1:1 PC HUD, auto Switch system language & zero-overlap menus), see [docs/RELEASE_NOTES_v1.1.0.md](docs/RELEASE_NOTES_v1.1.0.md).
 
 ### Reused from OpenNFS v0.4
 - **`LibOpenNFS` Asset Parsers**: Core loaders for EA archives and formats (`.viv`, `car.fce`, `tr.frd`, `tr.col`, `carp.txt`, `fedata.*`, `.qfs`/`.fsh`, `.bnk`, `.asf`, `.ffn` bitmap fonts, `hrz.fsh` sky horizons, and `hud0.pos`).
@@ -93,7 +93,7 @@
   - *(Note: If your ISO uses legacy RAR4 SFX and Windows built-in `tar.exe` fails to extract it, install free [7-Zip](https://www.7-zip.org/) and re-run.)*
 
 ### Step 3: Install & Play
-- Output file: **`output/OpenNFS-HighStakes-Switch-v1.0.0-AllInOne.nsp`** (Title ID: `01004E4653340000`).
+- Output file: **`output/OpenNFS-HighStakes-Switch-v1.1.0-AllInOne.nsp`** (Title ID: `01004E4653340000`).
 - **Real Switch (Atmosphere CFW)**: Install directly via **DBI**, **Tinfoil**, or **Awoo Installer** (with matching Sigpatches / Sys-Patch). Launch straight from the Home Screen with Full RAM—no loose SD files required. Saves and caches live in `sdmc:/switch/OpenNFS/`.
 - **Ryujinx / Ryubing Emulator**: Installing Switch Firmware (`Tools → Install Firmware`) is required before booting any `.nsp` (or use `--also-nro` / `-AlsoNro` to run the loose `.nro` without firmware).
 
@@ -142,7 +142,7 @@ Released under the **MIT License** (see [LICENSE](LICENSE) and [THIRD_PARTY_NOTI
 
 本项目（`OpenNFS-HighStakes-Switch`）以 [OpenNFS](https://github.com/OpenNFS/OpenNFS) **`v0.4`（Commit `7b4bc80`，MIT 协议）** 为上游基线，保留并复用了其核心底层资产解析与基础引擎骨架，同时针对 **Nintendo Switch 平台特性** 与 **1999 PC 原版《极品飞车 4》玩法/视听/UI/画质缺口** 进行了大规模补全（共修改既有文件 **124 个、`+7,163 / -3,181` 行**，全新自研 **27 个核心 C++20 文件共 `5,744` 行**，以及全套跨平台 Win/macOS 一键构包工具链）。
 
-> 逐模块的详细源码对照清单请参阅：[docs/ARCHITECTURE_AND_UPSTREAM.md](docs/ARCHITECTURE_AND_UPSTREAM.md)。
+> 逐模块的详细源码对照清单请参阅：[docs/ARCHITECTURE_AND_UPSTREAM.md](docs/ARCHITECTURE_AND_UPSTREAM.md)；`v1.1.0` 真机满帧优化、60Hz 后视镜、真 3D 钉刺带、1:1 原版 HUD、系统语言自动分配与零重叠菜单详见：[docs/RELEASE_NOTES_v1.1.0.md](docs/RELEASE_NOTES_v1.1.0.md)。
 
 ### 1. 继承并复用的 OpenNFS v0.4 核心部分
 - **`LibOpenNFS` 资产解析库**：复用原版 EA 档案格式（`.viv`、`car.fce`、`tr.frd`、`tr.col`、`carp.txt`、`fedata.*`、`.qfs/.fsh`、`.bnk`、`.asf`、`.ffn` 点阵字体、`hrz.fsh` 天空与 `hud0.pos` 布局）的核心读取能力。
@@ -200,7 +200,7 @@ Released under the **MIT License** (see [LICENSE](LICENSE) and [THIRD_PARTY_NOTI
   - *（注：若解压 RAR4 完整镜像时系统自带 `tar.exe` 报错，安装免费开源的 [7-Zip](https://www.7-zip.org/) 后重试即可自动接管。）*
 
 ### 第 3 步：安装与畅玩
-- **输出路径**：`output/OpenNFS-HighStakes-Switch-v1.0.0-AllInOne.nsp`（Title ID：`01004E4653340000`）。
+- **输出路径**：`output/OpenNFS-HighStakes-Switch-v1.1.0-AllInOne.nsp`（Title ID：`01004E4653340000`）。
 - **Switch 大气层（Atmosphere）实机**：配备对应签名补丁后，用 **DBI / Tinfoil / Awoo** 直接安装即可从主界面图标满内存运行，无需拷贝任何散装文件；设置、生涯存档与缓存自动保存至 `sdmc:/switch/OpenNFS/`。
 - **Ryujinx / Ryubing 模拟器**：启动 `.nsp` 前需先在模拟器中通过 `Tools → Install Firmware` 安装 Switch 固件与 `prod.keys`（或用 `--also-nro` / `-AlsoNro` 导出散装 `.nro` 免固件体验）。
 - **语言与渲染切换**：首次启动默认 `English + 3dfx Glide HD`，在 `Options` 或赛中按 `+` 暂停菜单可随时一键热切 **简体中文 / English** 与 **`3dfx Glide HD` / `Modern 3D`**。

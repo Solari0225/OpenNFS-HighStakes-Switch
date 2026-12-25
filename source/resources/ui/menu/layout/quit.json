@@ -9,10 +9,6 @@
       "sliceRight": 0
     },
     {
-      "id": "nfs4RaceBarFrame",
-      "visible": false
-    },
-    {
       "type": "shape",
       "id": "quitShade",
       "anchor": { "x": 0.5, "y": 0 },

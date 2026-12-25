@@ -10,7 +10,7 @@
 namespace OpenNFS {
     class TrackShader : public BaseShader {
       public:
-        TrackShader();
+        explicit TrackShader(bool opaqueFastPath = false);
         void bindTextureArray(GLuint textureArrayID) const;
         void loadProjectionViewMatrices(
             glm::mat4 const &projection,

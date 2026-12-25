@@ -2,48 +2,48 @@
   "fonts": [
     {
       "name": "Roboto",
-      "path": "../resources/NFS_4/data/text/arial10b.ffn",
-      "size": 11
+      "path": "../resources/ui/fonts/zh_cn.ttf",
+      "size": 13
     },
     {
       "name": "Menu",
-      "path": "../resources/NFS_4/data/text/arial10b.ffn",
-      "size": 10
+      "path": "../resources/ui/fonts/zh_cn.ttf",
+      "size": 13
     },
     {
       "name": "MenuTitle",
-      "path": "../resources/NFS_4/data/text/galext18.ffn",
-      "size": 20
+      "path": "../resources/ui/fonts/zh_cn.ttf",
+      "size": 23
     },
     {
       "name": "Modern",
-      "path": "../resources/NFS_4/data/text/arial10b.ffn",
-      "size": 10
+      "path": "../resources/ui/fonts/zh_cn.ttf",
+      "size": 13
     },
     {
       "name": "ModernTitle",
-      "path": "../resources/NFS_4/data/text/galext18.ffn",
-      "size": 22
+      "path": "../resources/ui/fonts/zh_cn.ttf",
+      "size": 23
     },
     {
       "name": "ModernSmall",
-      "path": "../resources/NFS_4/data/text/arial10b.ffn",
-      "size": 8
+      "path": "../resources/ui/fonts/zh_cn.ttf",
+      "size": 11
     },
     {
       "name": "MenuZH",
       "path": "../resources/ui/fonts/zh_cn.ttf",
-      "size": 11
+      "size": 13
     },
     {
       "name": "MenuTitleZH",
       "path": "../resources/ui/fonts/zh_cn.ttf",
-      "size": 19
+      "size": 23
     },
     {
       "name": "SmallZH",
       "path": "../resources/ui/fonts/zh_cn.ttf",
-      "size": 9
+      "size": 11
     }
   ]
 }

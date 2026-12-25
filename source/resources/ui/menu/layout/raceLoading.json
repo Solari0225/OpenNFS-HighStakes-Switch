@@ -9,12 +9,8 @@
       "sliceRight": 0
     },
     {
-      "id": "nfs4RaceBarFrame",
-      "visible": false
-    },
-    {
       "type": "image",
-      "id": "trackBackdrop",
+      "id": "loadingArt",
       "resource": "nfs4BgTitle",
       "position": { "x": 0, "y": 0 },
       "right": 0,
@@ -25,10 +21,11 @@
     {
       "type": "shape",
       "id": "loadingShade",
+      "shape": "rectangle",
       "position": { "x": 0, "y": 0 },
       "right": 0,
-      "height": 110,
-      "colour": "#041028CC",
+      "height": 116,
+      "colour": "#041028D8",
       "layer": 40
     },
     {
@@ -40,26 +37,50 @@
     },
     {
       "type": "textfield",
-      "id": "trackTitle",
+      "id": "loadingTrack",
       "style": "eyebrow",
-      "scale": 1.15,
+      "scale": 1.2,
       "text": "",
-      "position": { "x": 24, "y": 72 }
+      "position": { "x": 24, "y": 82 }
     },
     {
       "type": "textfield",
-      "id": "carTitle",
+      "id": "loadingStatus",
       "style": "label",
-      "text": "",
-      "position": { "x": 24, "y": 48 }
+      "colour": "#FFE46B",
+      "text": "Loading track",
+      "position": { "x": 24, "y": 52 }
     },
     {
-      "type": "textfield",
-      "id": "status",
-      "style": "small",
-      "colour": "#FFE46B",
-      "text": "Loading original High Stakes track & physics...",
-      "position": { "x": 24, "y": 24 }
+      "type": "shape",
+      "id": "loadingBarBorder",
+      "shape": "rectangle",
+      "position": { "x": 23, "y": 21 },
+      "right": 23,
+      "height": 14,
+      "colour": "#3C90E8CC",
+      "layer": 24
+    },
+    {
+      "type": "shape",
+      "id": "loadingBar",
+      "shape": "rectangle",
+      "position": { "x": 24, "y": 22 },
+      "right": 24,
+      "height": 12,
+      "colour": "#081838F0",
+      "layer": 20
+    },
+    {
+      "type": "shape",
+      "id": "loadingFill",
+      "shape": "rectangle",
+      "position": { "x": 24, "y": 22 },
+      "width": 0,
+      "height": 12,
+      "colour": "#4CC8FFFF",
+      "visible": false,
+      "layer": 16
     }
   ]
 }

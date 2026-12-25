@@ -10,8 +10,39 @@
 #include <iterator>
 #include <type_traits>
 #include "Settings.h"
+#ifdef __SWITCH__
+#include <switch.h>
+#endif
 
 namespace OpenNFS::Preferences {
+    // 根据 Switch 系统语言自动决定默认语言：
+    // 简体中文 (ZHCN/ZHHANS) 与繁体中文 (ZHTW/ZHHANT) -> 中文 (true)；其余全部系统语言 -> 英文 (false)
+    inline bool DetectSystemChinese() {
+#ifdef __SWITCH__
+        static int cached = -1;
+        if (cached >= 0) return cached != 0;
+        bool isChinese = false;
+        if (R_SUCCEEDED(setInitialize())) {
+            u64 langCode = 0;
+            if (R_SUCCEEDED(setGetSystemLanguage(&langCode))) {
+                SetLanguage lang = SetLanguage_ENUS;
+                if (R_SUCCEEDED(setMakeLanguage(langCode, &lang))) {
+                    isChinese = (lang == SetLanguage_ZHCN || lang == SetLanguage_ZHTW ||
+                                 lang == SetLanguage_ZHHANS || lang == SetLanguage_ZHHANT);
+                } else {
+                    char const c0 = static_cast<char>(langCode & 0xFFu);
+                    char const c1 = static_cast<char>((langCode >> 8) & 0xFFu);
+                    isChinese = ((c0 == 'z' || c0 == 'Z') && (c1 == 'h' || c1 == 'H'));
+                }
+            }
+            setExit();
+        }
+        cached = isChinese ? 1 : 0;
+        return isChinese;
+#else
+        return false;
+#endif
+    }
     inline std::filesystem::path Path() {
 #ifdef __SWITCH__
         return std::filesystem::path("sdmc:/switch/OpenNFS/settings.json");
@@ -55,14 +86,17 @@ namespace OpenNFS::Preferences {
             {"musicVolume", audio.musicVolume}, {"effectsVolume", audio.effectsVolume},
             {"excludedMenuSongs", audio.excludedMenuSongs}, {"classicMenu", settings.classicMenu},
             {"hudTheme", int(display.hudTheme)}, {"raceHud", display.raceHud},
-            {"analogHud", display.analogHud}, {"metricHud", display.metricHud},
+            {"analogHud", display.analogHud}, {"hudLayout", display.hudLayout},
+            {"damageHudStyle", display.damageHudStyle}, {"metricHud", display.metricHud},
             {"rearViewMirror", display.rearViewMirror}, {"legacyMinimap", display.legacyMinimap},
             {"debugOverlay", display.debugOverlay}, {"debugWindowLayout", settings.debugWindowLayout},
-            {"chineseLanguage", display.chineseLanguage}, {"glide3dfxMode", display.glide3dfxMode},
+            {"chineseLanguage", display.chineseLanguage},
+            {"languageManualOverride", display.languageManualOverride},
+            {"glide3dfxMode", display.glide3dfxMode},
             {"glideFogStyle", display.glideFogStyle}, {"glideDither", display.glideDither},
             {"cameraFov", display.cameraFov}, {"showFps", display.showFps},
             {"raceWeather", race.raceWeather}, {"raceNight", race.raceNight},
-            {"trafficEnabled", race.trafficEnabled}, {"reverseTrack", race.reverseTrack},
+            {"trafficEnabled", race.trafficEnabled}, {"damageEnabled", race.damageEnabled}, {"reverseTrack", race.reverseTrack},
             {"mirroredTrack", race.mirroredTrack}, {"quickRaceLaps", race.quickRaceLaps},
             {"tuneBrakeBalance", race.tuneBrakeBalance},
             {"tuneGearRatio", race.tuneGearRatio}, {"tuneDownforce", race.tuneDownforce},
@@ -106,11 +140,19 @@ namespace OpenNFS::Preferences {
         display.hudTheme = HudTheme(theme);
         boolean("raceHud", display.raceHud);
         boolean("analogHud", display.analogHud);
+        integer("hudLayout", display.hudLayout, 0, 1);
+        integer("damageHudStyle", display.damageHudStyle, 0, 1);
         boolean("metricHud", display.metricHud);
         boolean("rearViewMirror", display.rearViewMirror);
         boolean("legacyMinimap", display.legacyMinimap);
         boolean("debugOverlay", display.debugOverlay);
-        boolean("chineseLanguage", display.chineseLanguage);
+        // 默认根据 NS 系统语言自动分配（简中/繁中 -> 中文，其他所有语言 -> 英文）；
+        // 仅当用户在游戏内手动覆盖了语言选项时才读取手动设定值
+        display.chineseLanguage = DetectSystemChinese();
+        boolean("languageManualOverride", display.languageManualOverride);
+        if (display.languageManualOverride) {
+            boolean("chineseLanguage", display.chineseLanguage);
+        }
         boolean("glide3dfxMode", display.glide3dfxMode);
         integer("glideFogStyle", display.glideFogStyle, 0, 3);
         boolean("glideDither", display.glideDither);
@@ -119,6 +161,7 @@ namespace OpenNFS::Preferences {
         boolean("raceWeather", race.raceWeather);
         boolean("raceNight", race.raceNight);
         boolean("trafficEnabled", race.trafficEnabled);
+        boolean("damageEnabled", race.damageEnabled);
         boolean("reverseTrack", race.reverseTrack);
         boolean("mirroredTrack", race.mirroredTrack);
         integer("quickRaceLaps", race.quickRaceLaps, 1, 8);

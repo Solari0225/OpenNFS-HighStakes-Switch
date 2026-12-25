@@ -55,6 +55,7 @@ namespace OpenNFS::NFS4 {
         int trackWeather{};
         BodyCollisionFilter collisionFilter{};
         bool reversedRace{};
+        bool damageEnabled{true};
     };
 
     struct SimulationScene {

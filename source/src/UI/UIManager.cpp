@@ -54,6 +54,9 @@ namespace OpenNFS {
         m_focus = -1;
         // Do not carry a held activation into the next screen.
         m_mouseHeld = m_enterHeld = m_escapeHeld = true;
+        m_upHeld = m_downHeld = m_leftHeld = m_rightHeld = true;
+        m_navRepeatDir = 0;
+        m_navRepeatNextTime = 0.0;
     }
 
     void UIManager::SetText(std::string const &id, std::string const &text) {
@@ -185,8 +188,24 @@ namespace OpenNFS {
         bool const down = pressed(GLFW_KEY_DOWN) || pressed(GLFW_KEY_TAB);
         bool const enter = pressed(GLFW_KEY_ENTER) || pressed(GLFW_KEY_SPACE);
         bool const escape = inputManager.escape;
-        bool const upEdge = up && !m_upHeld, downEdge = down && !m_downHeld;
+        bool upEdge = up && !m_upHeld;
+        bool downEdge = down && !m_downHeld;
         bool const enterEdge = enter && !m_enterHeld, escapeEdge = escape && !m_escapeHeld;
+        // 长按上下方向键/摇杆防抖连发（首次触发后 320ms 启动，每 115ms 步进 1 格，松手立即停止）
+        {
+            int const holdDir = up ? -1 : (down ? 1 : 0);
+            double const now = glfwGetTime();
+            if (holdDir == 0) {
+                m_navRepeatDir = 0;
+            } else if (holdDir != m_navRepeatDir) {
+                m_navRepeatDir = holdDir;
+                m_navRepeatNextTime = now + 0.32;
+            } else if (now >= m_navRepeatNextTime) {
+                if (holdDir < 0) upEdge = true;
+                else downEdge = true;
+                m_navRepeatNextTime = now + 0.115;
+            }
+        }
         bool const scrollEdge = inputManager.scrollEvent != m_scrollEvent;
         m_scrollEvent = inputManager.scrollEvent;
         m_upHeld = up; m_downHeld = down; m_enterHeld = enter; m_escapeHeld = escape;
@@ -268,6 +287,8 @@ namespace OpenNFS {
                     if (enterEdge) {
                         MenuAudio::Get().PlayConfirm();
                         dropdown->Open();
+                        m_navRepeatDir = 0;
+                        m_navRepeatNextTime = glfwGetTime() + 0.35;
                         m_popupCaptured = true;
                         return;
                     }

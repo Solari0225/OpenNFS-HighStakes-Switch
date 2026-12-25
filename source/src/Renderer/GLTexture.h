@@ -12,6 +12,7 @@ namespace OpenNFS {
         GLTexture() = default;
         explicit GLTexture(LibOpenNFS::TrackTextureAsset texture, std::vector<uint8_t> const &data);
         GLubyte *GetData();
+        [[nodiscard]] bool HasCutoutAlpha(uint8_t threshold = 220) const;
 
         // Utils
         static GLTexture LoadTexture(NFSVersion tag, LibOpenNFS::TrackTextureAsset const &source);

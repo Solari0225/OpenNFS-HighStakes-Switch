@@ -3,6 +3,7 @@
 #include <fstream>
 #include <json/json.hpp>
 #include "../Config.h"
+#include "../Util/Localization.h"
 #include <Shared/TrackNames.h>
 
 namespace OpenNFS {
@@ -41,7 +42,14 @@ namespace OpenNFS {
             if (found == installedNames.end())
                 found = installedNames.emplace(version, LibOpenNFS::Shared::LoadTrackNames(
                     version, std::filesystem::path(RESOURCE_PATH) / game)).first;
-            if (auto name = found->second.find(id); name != found->second.end()) return name->second;
+            std::string raw = fallback;
+            if (auto name = found->second.find(id); name != found->second.end()) {
+                raw = name->second;
+            } else {
+                auto const &tracks = MenuTracks();
+                if (tracks.contains(game) && tracks[game].contains(id)) raw = tracks[game][id].value(key, fallback);
+            }
+            return Loc::TrackName(id, raw);
         }
         auto const &tracks = MenuTracks();
         if (!tracks.contains(game) || !tracks[game].contains(id)) return fallback;

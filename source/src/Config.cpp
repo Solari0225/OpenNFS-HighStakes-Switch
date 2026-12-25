@@ -15,8 +15,20 @@ namespace OpenNFS {
             // Persist defaults/migrations once; legacy files then cease to be authoritative.
             SavePreferences();
         } catch (std::exception const &error) {
+            display.chineseLanguage = Preferences::DetectSystemChinese();
+            display.languageManualOverride = false;
             LOG(WARNING) << "Could not load preferences: " << error.what();
         }
+    }
+
+    bool Config::DetectSystemChinese() {
+        return Preferences::DetectSystemChinese();
+    }
+
+    void Config::SetChineseLanguage(bool const chinese) {
+        display.chineseLanguage = chinese;
+        display.languageManualOverride = (chinese != Preferences::DetectSystemChinese());
+        SavePreferences();
     }
 
     void Config::SavePreferences() const {

@@ -16,16 +16,26 @@ namespace OpenNFS {
                 return;
             }
         }
+        float carDistSq = 0.0f;
         if (!showroom && !interior) {
             // 相机后方与超远方车辆高速剔除（兼容镜像模式，永不误剔玩家座驾与近车）
             glm::vec3 const toCar = car->carBodyModel.position - camera.position;
-            float const distSq = glm::dot(toCar, toCar);
-            if (distSq > 360.0f * 360.0f) return;
-            if (distSq > 14.0f * 14.0f) {
+            carDistSq = glm::dot(toCar, toCar);
+#ifdef __SWITCH__
+            constexpr float kMaxCarDistSq = 240.0f * 240.0f;
+            constexpr float kMaxShadowDistSq = 85.0f * 85.0f;
+#else
+            constexpr float kMaxCarDistSq = 360.0f * 360.0f;
+            constexpr float kMaxShadowDistSq = 165.0f * 165.0f;
+#endif
+            if (carDistSq > kMaxCarDistSq) return;
+            if (carDistSq > 14.0f * 14.0f) {
                 glm::vec3 const camForward{-camera.viewMatrix[0][2], -camera.viewMatrix[1][2], -camera.viewMatrix[2][2]};
                 if (glm::dot(toCar, camForward) < -6.5f) return;
             }
-            RenderUnderShadow(car, camera, fog);
+            if (carDistSq <= kMaxShadowDistSq) {
+                RenderUnderShadow(car, camera, fog);
+            }
         }
         m_carShader.use();
         m_carShader.loadFog(showroom ? FogParameters{} : fog);
@@ -81,6 +91,15 @@ namespace OpenNFS {
         }
 
         // Render the Car models
+        RenderCarBodyMeshes(car);
+
+        m_carShader.unbind();
+        if (!showroom) {
+            RenderCarLamps(car, camera, fog, carDistSq);
+        }
+    }
+
+    void CarRenderer::RenderCarBodyMeshes(std::shared_ptr<Car> const &car) const {
         for (auto &misc_model : car->miscModels) {
             m_carShader.loadTransformationMatrix(misc_model.ModelMatrix);
             m_carShader.loadSpecular(misc_model.specularDamper, 0, 0);
@@ -109,21 +128,30 @@ namespace OpenNFS {
         m_carShader.loadSpecular(car->carBodyModel.specularDamper, car->carBodyModel.specularReflectivity,
                                  car->carBodyModel.envReflectivity);
         m_carShader.loadCarColour(car->vehicleState.colour,
-                                  car->vehicleState.colourSecondary); // The colour should only apply to the car body
+                                  car->vehicleState.colourSecondary);
         car->carBodyModel.Render();
+    }
 
-        m_carShader.unbind();
-        if (!showroom) {
-            glm::vec3 const forward = glm::normalize(car->leftHeadLight.direction);
-            auto drawLamp = [&](glm::vec3 position, glm::vec3 direction, glm::vec3 colour, float radius) {
-                glm::vec3 const toCamera = camera.position - position;
-                float const distance = glm::length(toCamera);
-                if (distance <= .001f) return;
-                float const facing = glm::clamp(glm::dot(toCamera / distance, direction) * 2.f, 0.f, 1.f);
-                if (facing <= 0) return;
-                m_lamps.Draw(camera.projectionMatrix, camera.viewMatrix, position + direction * .025f,
-                             colour * facing, radius, fog);
-            };
+    void CarRenderer::RenderCarLamps(std::shared_ptr<Car> const &car, BaseCamera const &camera, FogParameters const &fog, float const carDistSq) {
+#ifdef __SWITCH__
+        bool const drawRegularLamps = (carDistSq <= 95.0f * 95.0f);
+        bool const drawSirenLamps = (carDistSq <= 165.0f * 165.0f);
+#else
+        bool const drawRegularLamps = true;
+        bool const drawSirenLamps = true;
+#endif
+        if (!drawRegularLamps && !drawSirenLamps) return;
+        glm::vec3 const forward = glm::normalize(car->leftHeadLight.direction);
+        auto drawLamp = [&](glm::vec3 position, glm::vec3 direction, glm::vec3 colour, float radius) {
+            glm::vec3 const toCamera = camera.position - position;
+            float const distance = glm::length(toCamera);
+            if (distance <= .001f) return;
+            float const facing = glm::clamp(glm::dot(toCamera / distance, direction) * 2.f, 0.f, 1.f);
+            if (facing <= 0) return;
+            m_lamps.Draw(camera.projectionMatrix, camera.viewMatrix, position + direction * .025f,
+                         colour * facing, radius, fog);
+        };
+        if (drawRegularLamps) {
             bool leftHeadBroken = false, rightHeadBroken = false;
             bool leftTailBroken = false, rightTailBroken = false;
             if (auto const *sim = car->GetNFS4Simulation()) {
@@ -142,37 +170,146 @@ namespace OpenNFS {
             if (car->rightTailLight.active && !rightTailBroken) {
                 drawLamp(car->rightTailLight.position, -forward, glm::vec3(car->rightTailLight.colour), .14f);
             }
-            // 警车车顶红蓝交替爆闪警灯（全方位可见，优先采用 FCE 原版 Siren Dummy 点位）
-            if (car->vehicleState.sirenActive) {
-                float const phase = car->vehicleState.sirenPhase;
-                bool const flashA = (std::fmod(phase, 0.25f) < 0.125f);
-                glm::vec3 const redCol{1.0f, 0.10f, 0.10f};
-                glm::vec3 const blueCol{0.12f, 0.42f, 1.0f};
-                glm::vec3 const origin = car->carBodyModel.position - car->carBodyModel.orientation * car->carBodyModel.initialPosition;
-                glm::quat const rot = car->carBodyModel.orientation;
-                int drawnSirens = 0;
-                for (auto const &dummy : car->assetData.metadata.dummies) {
-                    if (dummy.name.empty() || (dummy.name[0] != 'S' && dummy.name[0] != 's')) continue;
-                    bool const isBlue = dummy.name.size() > 1 && (dummy.name[1] == 'B' || dummy.name[1] == 'b');
-                    bool const isEven = dummy.name.size() > 3 && (dummy.name[3] == 'E' || dummy.name[3] == 'e');
-                    bool const lit = isEven ? !flashA : flashA;
-                    if (lit) {
-                        glm::vec3 const wp = origin + rot * dummy.position;
-                        m_lamps.Draw(camera.projectionMatrix, camera.viewMatrix, wp, isBlue ? blueCol : redCol, 0.34f, fog);
-                    }
-                    ++drawnSirens;
+        }
+        // 警车车顶红蓝交替爆闪警灯（全方位可见，优先采用 FCE 原版 Siren Dummy 点位）
+        if (drawSirenLamps && car->vehicleState.sirenActive) {
+            float const phase = car->vehicleState.sirenPhase;
+            bool const flashA = (std::fmod(phase, 0.25f) < 0.125f);
+            glm::vec3 const redCol{1.0f, 0.10f, 0.10f};
+            glm::vec3 const blueCol{0.12f, 0.42f, 1.0f};
+            glm::vec3 const origin = car->carBodyModel.position - car->carBodyModel.orientation * car->carBodyModel.initialPosition;
+            glm::quat const rot = car->carBodyModel.orientation;
+            int drawnSirens = 0;
+            for (auto const &dummy : car->assetData.metadata.dummies) {
+                if (dummy.name.empty() || (dummy.name[0] != 'S' && dummy.name[0] != 's')) continue;
+                bool const isBlue = dummy.name.size() > 1 && (dummy.name[1] == 'B' || dummy.name[1] == 'b');
+                bool const isEven = dummy.name.size() > 3 && (dummy.name[3] == 'E' || dummy.name[3] == 'e');
+                bool const lit = isEven ? !flashA : flashA;
+                if (lit) {
+                    glm::vec3 const wp = origin + rot * dummy.position;
+                    m_lamps.Draw(camera.projectionMatrix, camera.viewMatrix, wp, isBlue ? blueCol : redCol, 0.34f, fog);
                 }
-                if (drawnSirens == 0) {
-                    glm::vec3 const roofBase = origin + rot * glm::vec3(0.f, 0.72f, 0.08f);
-                    glm::vec3 const sideOff = rot * glm::vec3(0.36f, 0.f, 0.f);
-                    if (flashA) {
-                        m_lamps.Draw(camera.projectionMatrix, camera.viewMatrix, roofBase + sideOff, redCol, 0.36f, fog);
-                    } else {
-                        m_lamps.Draw(camera.projectionMatrix, camera.viewMatrix, roofBase - sideOff, blueCol, 0.36f, fog);
-                    }
+                ++drawnSirens;
+            }
+            if (drawnSirens == 0) {
+                glm::vec3 const roofBase = origin + rot * glm::vec3(0.f, 0.72f, 0.08f);
+                glm::vec3 const sideOff = rot * glm::vec3(0.36f, 0.f, 0.f);
+                if (flashA) {
+                    m_lamps.Draw(camera.projectionMatrix, camera.viewMatrix, roofBase + sideOff, redCol, 0.36f, fog);
+                } else {
+                    m_lamps.Draw(camera.projectionMatrix, camera.viewMatrix, roofBase - sideOff, blueCol, 0.36f, fog);
                 }
             }
         }
+    }
+
+    void CarRenderer::RenderBatch(std::span<std::shared_ptr<Car> const> cars, BaseCamera const &camera,
+                                  std::vector<BaseLight const *> const &trackLights, GLuint const shadowMapArrayID,
+                                  FogParameters const &fog, bool const isMirror) {
+        if (cars.empty()) return;
+        struct VisibleCar {
+            std::shared_ptr<Car> car;
+            float distSq;
+        };
+        std::vector<VisibleCar> visible;
+        visible.reserve(cars.size());
+        glm::vec3 const camForward{-camera.viewMatrix[0][2], -camera.viewMatrix[1][2], -camera.viewMatrix[2][2]};
+#ifdef __SWITCH__
+        float const maxCarDistSq = isMirror ? (110.0f * 110.0f) : (240.0f * 240.0f);
+        constexpr float kMaxShadowDistSq = 85.0f * 85.0f;
+#else
+        float const maxCarDistSq = isMirror ? (180.0f * 180.0f) : (360.0f * 360.0f);
+        constexpr float kMaxShadowDistSq = 165.0f * 165.0f;
+#endif
+        for (auto const &car : cars) {
+            if (!car) continue;
+            if (!isMirror && camera.interiorVehicle == car.get()) {
+                // 车内驾驶舱视角走独立内部渲染路径
+                Render(car, camera, trackLights, shadowMapArrayID, false, fog);
+                continue;
+            }
+            glm::vec3 const toCar = car->carBodyModel.position - camera.position;
+            float const distSq = glm::dot(toCar, toCar);
+            if (distSq > maxCarDistSq) continue;
+            if (distSq > 14.0f * 14.0f && glm::dot(toCar, camForward) < -6.5f) continue;
+            visible.push_back({car, distSq});
+        }
+        if (visible.empty()) return;
+
+        // 按距离从近到远排序：近车先写深度，硬件 Early-Z 自动剔除被遮挡的后方车辆 Overdraw
+        if (visible.size() > 1) {
+            std::sort(visible.begin(), visible.end(),
+                      [](VisibleCar const &a, VisibleCar const &b) { return a.distSq < b.distSq; });
+        }
+
+        // Pass 1：集中绘制车底接地投影（Switch 后视镜小窗跳过以进一步降耗）
+#ifdef __SWITCH__
+        if (!isMirror)
+#endif
+        {
+            for (auto const &item : visible) {
+                if (item.distSq <= kMaxShadowDistSq) {
+                    RenderUnderShadow(item.car, camera, fog);
+                }
+            }
+        }
+
+        // Pass 2：单次绑定 CarShader 并一次性上传全帧共享 Uniform（消除 N 次 fogTable[64]/lights/矩阵重复上传）
+        m_carShader.use();
+        m_carShader.loadFog(fog);
+        m_carShader.setShowroom(false);
+        m_carShader.loadDepthBias(0.f);
+        m_carShader.loadProjectionViewMatrices(camera.projectionMatrix, camera.viewMatrix);
+        m_carShader.loadCameraPosition(camera.position);
+#ifdef __SWITCH__
+        if (isMirror && !trackLights.empty()) {
+            std::vector<BaseLight const *> singleLight{trackLights.front()};
+            m_carShader.loadLights(singleLight);
+        } else {
+            m_carShader.loadLights(trackLights);
+        }
+#else
+        m_carShader.loadLights(trackLights);
+#endif
+        m_carShader.loadEnvironmentMapTexture();
+        bool const enableShadows = !isMirror && shadowMapArrayID != 0;
+        m_carShader.setUseShadows(enableShadows);
+        if (enableShadows) {
+            m_carShader.loadCascadeData(dynamic_cast<GlobalLight const *>(trackLights.front())->cascadeData);
+            m_carShader.loadShadowMapTextureArray(shadowMapArrayID);
+        }
+
+        for (auto const &item : visible) {
+            auto const &car = item.car;
+            m_carShader.setPolyFlagged(car->carBodyModel.m_polygon_flags.empty());
+            m_carShader.loadCarColour(glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
+            m_carShader.loadPaintPalette(car->assetData.metadata.paintAlphaCodes,
+                                         car->vehicleState.colourInterior, car->vehicleState.colourDriver);
+            if (car->assetData.metadata.paintAlphaCodes.x >= 0) {
+                m_carShader.loadCarColour(car->vehicleState.colour, car->vehicleState.colourSecondary);
+            }
+            m_carShader.setMultiTextured(car->renderInfo.isMultitexturedModel);
+            if (car->renderInfo.isMultitexturedModel) {
+                m_carShader.bindTextureArray(car->renderInfo.textureArrayID);
+            } else {
+                m_carShader.loadCarTexture(car->renderInfo.textureID);
+            }
+            RenderCarBodyMeshes(car);
+        }
+        m_carShader.unbind();
+
+        // Pass 3：集中绘制车灯与警车爆闪灯 Billboard（Switch 后视镜跳过普通小灯，但保留追击警车红蓝爆闪灯）
+#ifdef __SWITCH__
+        for (auto const &item : visible) {
+            if (!isMirror || item.car->vehicleState.sirenActive) {
+                RenderCarLamps(item.car, camera, fog, item.distSq);
+            }
+        }
+#else
+        for (auto const &item : visible) {
+            RenderCarLamps(item.car, camera, fog, item.distSq);
+        }
+#endif
     }
 
     CarRenderer::~CarRenderer() {
@@ -256,10 +393,17 @@ void main() {
         float const trackWidth = glm::length(rf - lf);
         if (wheelbase < 0.8f || trackWidth < 0.5f) return;
 
-        // 远距 160m 外自动剔除，节省填充率
+        // 远距自动剔除并柔和淡出，节省填充率
         glm::vec3 const centerXZ = (frontMid + rearMid) * 0.5f;
         float const camDist = glm::distance(camera.position, centerXZ);
-        if (camDist > 165.f) return;
+#ifdef __SWITCH__
+        constexpr float kShadowFadeStart = 60.f;
+        constexpr float kShadowFadeEnd = 85.f;
+#else
+        constexpr float kShadowFadeStart = 115.f;
+        constexpr float kShadowFadeEnd = 165.f;
+#endif
+        if (camDist > kShadowFadeEnd) return;
 
         EnsureUnderShadow();
         if (!m_shadowProg) return;
@@ -285,7 +429,7 @@ void main() {
         model[3] = glm::vec4(groundCenter, 1.0f);
         glm::mat4 const mvp = camera.projectionMatrix * camera.viewMatrix * model;
 
-        float const distFade = 1.0f - glm::smoothstep(115.f, 165.f, camDist);
+        float const distFade = 1.0f - glm::smoothstep(kShadowFadeStart, kShadowFadeEnd, camDist);
         float const baseAlpha = fog.isNight ? 0.52f : (fog.roadWetness > 0.5f ? 0.64f : 0.74f);
         float const alpha = baseAlpha * distFade;
         if (alpha < 0.02f) return;

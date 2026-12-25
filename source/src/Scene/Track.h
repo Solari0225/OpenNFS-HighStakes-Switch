@@ -31,16 +31,18 @@ namespace OpenNFS {
             GLuint vao{0};
             std::array<GLuint, 6> vbos{};
             GLsizei vertexCount{0};
+            bool hasCutout{false};
 
             StaticBatch() = default;
             StaticBatch(StaticBatch const &) = delete;
             StaticBatch &operator=(StaticBatch const &) = delete;
             StaticBatch(StaticBatch &&other) noexcept
                 : bounds(other.bounds), center(other.center), radius(other.radius),
-                  vao(other.vao), vbos(other.vbos), vertexCount(other.vertexCount) {
+                  vao(other.vao), vbos(other.vbos), vertexCount(other.vertexCount), hasCutout(other.hasCutout) {
                 other.vao = 0;
                 other.vbos.fill(0);
                 other.vertexCount = 0;
+                other.hasCutout = false;
             }
             StaticBatch &operator=(StaticBatch &&other) noexcept {
                 if (this != &other) {
@@ -51,9 +53,11 @@ namespace OpenNFS {
                     vao = other.vao;
                     vbos = other.vbos;
                     vertexCount = other.vertexCount;
+                    hasCutout = other.hasCutout;
                     other.vao = 0;
                     other.vbos.fill(0);
                     other.vertexCount = 0;
+                    other.hasCutout = false;
                 }
                 return *this;
             }
@@ -65,6 +69,7 @@ namespace OpenNFS {
                     vao = 0;
                     vbos.fill(0);
                     vertexCount = 0;
+                    hasCutout = false;
                 }
             }
         };

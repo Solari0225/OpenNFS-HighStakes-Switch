@@ -41,15 +41,19 @@ namespace OpenNFS {
 
     void CarShader::loadLights(std::vector<LibOpenNFS::BaseLight const *> const &lights) const {
 #ifdef __SWITCH__
-        constexpr size_t kMaxCarLights = 6;
+        constexpr int kMaxCarLights = 3;
 #else
-        constexpr size_t kMaxCarLights = MAX_CAR_CONTRIB_LIGHTS;
+        constexpr int kMaxCarLights = MAX_CAR_CONTRIB_LIGHTS;
 #endif
-        int const count = static_cast<int>(std::min<size_t>(lights.size(), kMaxCarLights));
-        for (int i = 0; i < count; ++i) {
-            loadVec3(lightPositionLocation[i], lights[i]->position);
-            loadVec4(lightColourLocation[i], lights[i]->colour);
-            loadVec3(attenuationLocation[i], lights[i]->attenuation);
+        int count = 0;
+        for (size_t i = 0; i < lights.size() && count < kMaxCarLights; ++i) {
+            if (!lights[i]->active) continue;
+            float const lumSq = glm::dot(glm::vec3(lights[i]->colour), glm::vec3(lights[i]->colour));
+            if (i > 0 && lumSq < 0.0025f) continue;
+            loadVec3(lightPositionLocation[count], lights[i]->position);
+            loadVec4(lightColourLocation[count], lights[i]->colour);
+            loadVec3(attenuationLocation[count], lights[i]->attenuation);
+            ++count;
         }
         glUniform1i(activeLightCountLocation, count);
     }

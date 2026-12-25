@@ -77,19 +77,22 @@ namespace OpenNFS {
         (void)bgResource;
     }
 
-    UIFontAtlas const *UIRenderer::ResolveAtlas(std::string const &fontName, std::string const &localizedText) const {
-        std::string key = fontName;
-        if (Loc::ContainsNonAscii(localizedText)) {
-            if (fontName == "MenuTitle" || fontName == "ModernTitle") key = "MenuTitleZH";
-            else if (fontName == "ModernSmall") key = "SmallZH";
-            else key = "MenuZH";
+    UIFontAtlas const *UIRenderer::ResolveAtlas(std::string const &fontName, std::string const & /*localizedText*/) const {
+        // 全游戏菜单中英文统一路由至同源高清 zh_cn.ttf 共享 3 档矢量图集（标题 / 正文 / 小字）
+        std::string key = "Menu";
+        if (fontName == "MenuTitle" || fontName == "ModernTitle" || fontName == "MenuTitleZH") {
+            key = "MenuTitle";
+        } else if (fontName == "ModernSmall" || fontName == "SmallZH") {
+            key = "ModernSmall";
         }
         if (auto it = m_fontAtlases.find(key); it != m_fontAtlases.end()) return &it->second;
         if (auto it = m_fontAtlases.find(fontName); it != m_fontAtlases.end()) return &it->second;
+        if (!m_fontAtlases.empty()) return &m_fontAtlases.begin()->second;
         return nullptr;
     }
 
     float UIRenderer::MeasureTextWidth(std::string const &localizedText, UIFontAtlas const &atlas, GLfloat const scale) const {
+        atlas.EnsureGlyphs(localizedText);
         float width = 0.f;
         float const s = scale * atlas.GetScale();
         std::string_view rem = localizedText;
@@ -176,7 +179,7 @@ namespace OpenNFS {
         bool const active = (button->focused || button->hovered || button->selected) && button->enabled;
         auto const &resource = active && button->hoverResource ? *button->hoverResource : button->resource;
         bool const isSwatch = button->id.starts_with("swatch");
-        bool const isBottomBarSlot = !isSwatch && button->resource.textureID == 0 && button->hoverResource != nullptr;
+        bool const isBottomBarSlot = !isSwatch && button->textOffset.x <= 0.5f && button->textOffset.y <= 0.5f;
 
         if (!resource.textureID) {
             if (isSwatch) {
@@ -208,20 +211,33 @@ namespace OpenNFS {
         auto const txtCol = button->enabled ? (active ? button->textHoverColour : button->textColour)
                                             : glm::vec4(0.45f, 0.52f, 0.64f, 0.85f);
         float const vRatio = resource.textureID ? resource.visualCenterRatio : 0.50f;
-        float const textY = CenteredBaselineY(button->location.y, button->size.y, button->scale, vRatio,
-                                              button->fontName, locText, button->textScale);
+        float effTextScale = button->textScale;
         float textX = button->location.x + button->textOffset.x;
-        // 底部三联槽按钮 (RACE / Options / Exit Game 等) 自动水平 + 垂直双重绝对居中
-        if (isBottomBarSlot) {
-            if (auto const *atlas = ResolveAtlas(button->fontName, locText)) {
-                float const tw = MeasureTextWidth(locText, *atlas, button->scale * button->textScale);
-                // 左格 rb04 (宽 154) 右端 14px 为衔接中格的弯月缺口，文字严格居中于 [0..140] 胶囊本体区
-                float const usableW = (button->size.x >= 145.f) ? (button->size.x - 14.f) : button->size.x;
-                textX = button->location.x + (usableW * button->scale - tw) * 0.5f;
+        // 底部三联槽按钮自动水平+垂直绝对居中；所有按钮增加长文自适应微缩，确保大字号清晰且绝不溢框
+        if (auto const *atlas = ResolveAtlas(button->fontName, locText)) {
+            if (isBottomBarSlot) {
+                float const padL = (button->size.x >= 145.f) ? 14.f : 12.f;
+                float const padR = (button->size.x >= 145.f) ? 12.f : 8.f;
+                float const usableW = std::max(28.f, button->size.x - padL - padR);
+                float const availPx = usableW * button->scale;
+                float tw = MeasureTextWidth(locText, *atlas, button->scale * effTextScale);
+                if (tw > availPx) {
+                    effTextScale *= std::max(0.72f, availPx / tw);
+                    tw = MeasureTextWidth(locText, *atlas, button->scale * effTextScale);
+                }
+                textX = button->location.x + padL * button->scale + (availPx - tw) * 0.5f;
+            } else {
+                float const availPx = std::max(24.f, button->size.x * button->scale - button->textOffset.x - 10.f * button->scale);
+                float const tw = MeasureTextWidth(locText, *atlas, button->scale * effTextScale);
+                if (tw > availPx) {
+                    effTextScale *= std::max(0.72f, availPx / tw);
+                }
             }
         }
+        float const textY = CenteredBaselineY(button->location.y, button->size.y, button->scale, vRatio,
+                                              button->fontName, locText, effTextScale);
         RenderText(locText, button->fontName, static_cast<GLint>(button->layer), textX, textY,
-                   button->scale * button->textScale, txtCol, true);
+                   button->scale * effTextScale, txtCol, true);
     }
 
     void UIRenderer::RenderDropdown(UIDropdown const *dropdown) const {
@@ -249,13 +265,22 @@ namespace OpenNFS {
                                   ? dropdown->entries[dropdown->selectedEntry] : dropdown->text;
         std::string const locLabel = Loc::TranslateUI(rawLabel);
         float const vRatio = resource.textureID ? resource.visualCenterRatio : 0.50f;
+        float effTextScale = dropdown->textScale;
+        if (auto const *atlas = ResolveAtlas(dropdown->fontName, locLabel)) {
+            float const rightGuard = resource.textureID ? 25.f : 12.f;
+            float const availPx = std::max(24.f, dropdown->size.x * dropdown->scale - dropdown->textOffset.x - rightGuard * dropdown->scale);
+            float const tw = MeasureTextWidth(locLabel, *atlas, dropdown->scale * effTextScale);
+            if (tw > availPx) {
+                effTextScale *= std::max(0.72f, availPx / tw);
+            }
+        }
         float const textY = CenteredBaselineY(dropdown->location.y, dropdown->size.y, dropdown->scale, vRatio,
-                                              dropdown->fontName, locLabel, dropdown->textScale);
+                                              dropdown->fontName, locLabel, effTextScale);
         RenderText(locLabel, dropdown->fontName, dropdown->layer, dropdown->location.x + dropdown->textOffset.x,
-                   textY, dropdown->scale * dropdown->textScale, colour, true);
+                   textY, dropdown->scale * effTextScale, colour, true);
         if (dropdown->showArrow) RenderText(dropdown->isOpened ? "v" : ">", dropdown->fontName, dropdown->layer,
                    dropdown->location.x + (dropdown->size.x - 22) * dropdown->scale,
-                   textY, dropdown->scale * dropdown->textScale,
+                   textY, dropdown->scale * effTextScale,
                    active ? glm::vec4(1.0f, 0.85f, 0.30f, 1.0f) : colour, true);
     }
 
@@ -280,10 +305,18 @@ namespace OpenNFS {
             }
             auto const colour = index == dropdown->highlighted ? dropdown->textHoverColour : dropdown->originalTextColour;
             std::string const locEntry = Loc::TranslateUI(dropdown->entries[index]);
+            float effEntryScale = dropdown->textScale;
+            if (auto const *atlas = ResolveAtlas(dropdown->fontName, locEntry)) {
+                float const availPx = std::max(28.f, (dropdown->entryWidth - 22.f) * dropdown->scale);
+                float const tw = MeasureTextWidth(locEntry, *atlas, dropdown->scale * effEntryScale);
+                if (tw > availPx) {
+                    effEntryScale *= std::max(0.72f, availPx / tw);
+                }
+            }
             float const rowY = CenteredBaselineY(position.y, dropdown->entryHeight, dropdown->scale, 0.50f,
-                                                 dropdown->fontName, locEntry, dropdown->textScale);
+                                                 dropdown->fontName, locEntry, effEntryScale);
             RenderText(locEntry, dropdown->fontName, 0, position.x + 12.f * dropdown->scale,
-                       rowY, dropdown->scale * dropdown->textScale, colour, true);
+                       rowY, dropdown->scale * effEntryScale, colour, true);
         }
         if (dropdown->visibleRows < static_cast<int>(dropdown->entries.size()) && dropdown->popupBorderColour.a > 0) {
             float const height = dropdown->entryHeight * dropdown->visibleRows;
@@ -435,6 +468,7 @@ namespace OpenNFS {
     void UIRenderer::RenderText(std::string const &text, std::string const &fontName, GLint const layer, GLfloat x, GLfloat const y,
                                 GLfloat scale, glm::vec4 const colour, bool isButtonText) const {
         CHECK_F(layer >= 0 && layer <= 200, "Layer: %d is outside of range 0-200", layer);
+        if (text.empty()) return;
 
         std::string const localized = Loc::TranslateUI(text);
         auto const *atlasPtr = ResolveAtlas(fontName, localized);
@@ -443,27 +477,22 @@ namespace OpenNFS {
             return;
         }
         UIFontAtlas const &atlas = *atlasPtr;
+        // 必须在绑定着色器和触发任何 DrawCall 之前完成整句字符的光栅化与纹理上传，
+        // 彻底杜绝真机 GPU 上边画边改纹理引发的花字/乱码/写后读同步异常
+        atlas.EnsureGlyphs(localized);
         scale *= atlas.GetScale();
 
-        // Activate the corresponding render state
-        m_fontShader.use();
-        m_fontShader.loadLayer(layer, isButtonText);
-        m_fontShader.loadColour(colour);
-        m_fontShader.loadProjectionMatrix(m_projectionMatrix);
+        float const invW = 1.0f / static_cast<float>(std::max(1u, atlas.GetWidth()));
+        float const invH = 1.0f / static_cast<float>(std::max(1u, atlas.GetHeight()));
 
-        // Bind the atlas texture once
-        m_fontShader.loadGlyphTexture(atlas.GetTextureID());
-
-        glBindVertexArray(atlas.GetVAO());
-        // Iterate through all characters
+        std::vector<GLfloat> vertices;
+        vertices.reserve(localized.size() * 24);
 
         std::string_view remaining = localized;
         while (!remaining.empty()) {
             auto const ch_idx = NextUtf8CodePoint(remaining);
-
             auto const &ch = atlas.GetCharacter(ch_idx);
 
-            // Skip glyphs with no pixels
             if (ch.bw == 0 || ch.bh == 0) {
                 x += ch.ax * scale;
                 continue;
@@ -474,25 +503,35 @@ namespace OpenNFS {
             GLfloat const w = ch.bw * scale;
             GLfloat const h = ch.bh * scale;
 
-            // Calculate texture coordinates from atlas
             GLfloat const tx = ch.tx;
             GLfloat const ty = ch.ty;
-            GLfloat const tx2 = tx + ch.bw / static_cast<float>(atlas.GetWidth());
-            GLfloat const ty2 = ty + ch.bh / static_cast<float>(atlas.GetHeight());
+            GLfloat const tx2 = tx + ch.bw * invW;
+            GLfloat const ty2 = ty + ch.bh * invH;
 
-            // Update VBO for each character with atlas texture coordinates
-            GLfloat const vertices[6][4] = {{xpos, ypos + h, tx, ty}, {xpos, ypos, tx, ty2},      {xpos + w, ypos, tx2, ty2},
-                                            {xpos, ypos + h, tx, ty}, {xpos + w, ypos, tx2, ty2}, {xpos + w, ypos + h, tx2, ty}};
-
-            // Update content of VBO memory
-            glBindBuffer(GL_ARRAY_BUFFER, atlas.GetVBO());
-            glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices);
-            glBindBuffer(GL_ARRAY_BUFFER, 0);
-            // Render quad
-            glDrawArrays(GL_TRIANGLES, 0, 6);
-            // Advance cursor for the next glyph
+            vertices.insert(vertices.end(), {
+                xpos,     ypos + h, tx,  ty,
+                xpos,     ypos,     tx,  ty2,
+                xpos + w, ypos,     tx2, ty2,
+                xpos,     ypos + h, tx,  ty,
+                xpos + w, ypos,     tx2, ty2,
+                xpos + w, ypos + h, tx2, ty,
+            });
             x += ch.ax * scale;
         }
+
+        if (vertices.empty()) return;
+
+        m_fontShader.use();
+        m_fontShader.loadLayer(layer, isButtonText);
+        m_fontShader.loadColour(colour);
+        m_fontShader.loadProjectionMatrix(m_projectionMatrix);
+        m_fontShader.loadGlyphTexture(atlas.GetTextureID());
+
+        glBindVertexArray(atlas.GetVAO());
+        glBindBuffer(GL_ARRAY_BUFFER, atlas.GetVBO());
+        glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(GLfloat)), vertices.data(), GL_STREAM_DRAW);
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
+        glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(vertices.size() / 4));
         glBindVertexArray(0);
         glBindTexture(GL_TEXTURE_2D, 0);
 
