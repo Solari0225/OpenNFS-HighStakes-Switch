@@ -1,5 +1,7 @@
 # 严禁将直装 NSP、原版游戏镜像/资产、Switch 密钥及构建产物提交到 GitHub！
+local_nsp/
 *.nsp
+*.NSP
 *.xci
 *.nsz
 *.iso
