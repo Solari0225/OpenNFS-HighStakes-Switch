@@ -14,11 +14,15 @@
 
 ---
 
-### In-Game & Menu Captures / 实机与模拟器实拍预览 (`v1.1.0`)
+### In-Game & Menu Captures / 实机与模拟器实拍预览 (`v1.2.0`)
 
-| Main Menu — Simplified Chinese (`简体中文/English` + Zero-Overlap Bottom Bar)<br>中文主菜单（首页一键双语切换 + 右下角独立零重叠按键 · 60 FPS） | Main Menu — English (Auto-Matched to Switch System Language)<br>英文主菜单（根据 Switch 系统语言自动匹配 · 60 FPS） |
+| Docked 1080p SSAA Supersampling (`2304×1296` RGSS · 60 FPS)<br>底座 1080p SSAA 超采样实拍（内渲 2304×1296 · 60 FPS · HUD 零模糊） | In-Race Pause Graphics Menu (Live 3-Tier AA Toggle)<br>赛中暂停「画面设置」（三档抗锯齿实时热切 · 60 FPS） |
 | :---: | :---: |
-| ![Main Menu ZH](docs/screenshots/v11_01_zh_mainmenu.png) | ![Main Menu EN](docs/screenshots/v11_02_en_mainmenu.png) |
+| ![Docked 1080p SSAA](docs/screenshots/v12_01_ssaa_1080p.png) | ![Pause Graphics AA](docs/screenshots/v12_03_zh_pause_gfx_aa.png) |
+
+| Main Menu — Simplified Chinese (`简体中文/English` + Zero-Overlap Bottom Bar)<br>中文主菜单（首页一键双语切换 + 右下角独立零重叠按键 · 60 FPS） | System Options — 3-Tier Anti-Aliasing (`Off / FXAA / SSAA`)<br>中文「系统选项」（三档抗锯齿 + 14 项均匀排布 · 60 FPS） |
+| :---: | :---: |
+| ![Main Menu ZH](docs/screenshots/v11_01_zh_mainmenu.png) | ![Settings AA ZH](docs/screenshots/v12_02_zh_settings_aa.png) |
 
 | 1:1 Original In-Race HUD & Hot Pursuit (60 Hz Mirror · 60 FPS)<br>1:1 原版赛内 HUD 与警匪追逐（60Hz 后视镜 · 真机满帧 60 FPS） | Snowy Ridge Race & Classic Instruments (Modern 3D / 3dfx Dual Mode)<br>阿尔卑斯冰雪隘口竞速与原版仪表（Modern 3D / 3dfx 双管线） |
 | :---: | :---: |
@@ -36,7 +40,7 @@
 
 `OpenNFS-HighStakes-Switch` is forked from [OpenNFS](https://github.com/OpenNFS/OpenNFS) **`v0.4` (Commit `7b4bc80`, MIT License)**. While preserving OpenNFS's core EA format parsers and engine foundations, this port introduces massive Nintendo Switch platform adaptations and completes missing 1999 PC *High Stakes* gameplay, audiovisual, UI, and graphics features (**124 modified upstream files `+7,163 / -3,181` lines**, **27 brand-new C++20 source files totaling `5,744` lines**, plus a full cross-platform Windows/macOS NSP builder toolchain).
 
-> For a detailed module-by-module breakdown, see [docs/ARCHITECTURE_AND_UPSTREAM.md](docs/ARCHITECTURE_AND_UPSTREAM.md). For `v1.1.0` highlights (real Switch hardware 60 FPS stutter fixes, 60 Hz rearview mirror, 3D spike strips, 1:1 PC HUD, auto Switch system language & zero-overlap menus), see [docs/RELEASE_NOTES_v1.1.0.md](docs/RELEASE_NOTES_v1.1.0.md).
+> For a detailed module-by-module breakdown, see [docs/ARCHITECTURE_AND_UPSTREAM.md](docs/ARCHITECTURE_AND_UPSTREAM.md). For **`v1.2.0`** highlights (3-tier live 3D-only Anti-Aliasing: `Off / FXAA / SSAA` supersampling with zero HUD blur), see [docs/RELEASE_NOTES_v1.2.0.md](docs/RELEASE_NOTES_v1.2.0.md); for `v1.1.0` highlights (real Switch hardware 60 FPS stutter fixes, 60 Hz rearview mirror, 3D spike strips, 1:1 PC HUD, auto Switch system language & zero-overlap menus), see [docs/RELEASE_NOTES_v1.1.0.md](docs/RELEASE_NOTES_v1.1.0.md).
 
 ### Reused from OpenNFS v0.4
 - **`LibOpenNFS` Asset Parsers**: Core loaders for EA archives and formats (`.viv`, `car.fce`, `tr.frd`, `tr.col`, `carp.txt`, `fedata.*`, `.qfs`/`.fsh`, `.bnk`, `.asf`, `.ffn` bitmap fonts, `hrz.fsh` sky horizons, and `hud0.pos`).
@@ -59,7 +63,8 @@
    - **Live English / Simplified Chinese Hot-Switch (`src/Util/Localization.*`)**: Ships in `English + 3dfx Glide HD` by default; toggle language live in `Options` or the pause menu (original `.ffn` bitmap fonts in English, 2× supersampled `zh_cn.ttf` in Chinese).
    - **Widescreen 16:9 Without Stretch or Cropping (`mode: "expand"` + `RenderResourceSlicedH`)**: Pixel-accurate 3-slice horizontal stretching for `mmbg/gnbg`, showroom frames `PanT/PanB`, and sliders `BkNo/BkHi`; all 9 menus, 4:3 track slides, and 1:1 MAD video walls keep exact aspect ratios.
    - **1:1 Original In-Race HUD (`hud0.pos` / `hud98.qfs`)**: Original 5-panel top dashboard, glowing green night analog dials, 4-part live damage icons, cop badge/ticket/spike-strip/radar bar, cyan-framed `mpfs` minimap, and full original-skinned pause & replay menus.
-5. **Visual Upgrades & Locked 60 FPS Optimization**:
+5. **Visual Upgrades, 3-Tier Live Anti-Aliasing & Locked 60 FPS Optimization**:
+   - **3-Tier 3D-Only Anti-Aliasing (`src/Renderer/SceneAntiAliasTarget.h`)**: Switch live in **Options** or in-race **Pause → Graphics** between **`Off`** (zero offscreen overhead), **`FXAA`** (default, 1.0× FXAA 3.11 edge smoothing), and **`SSAA`** (Handheld `1706×960` 1.33× / Docked `2304×1296` 1.20× supersampling with 4-tap RGSS downsample + gentle sharpening) — wraps only the 3D scene so HUD, minimap, and text remain 100% razor-sharp.
    - **Dual Render Modes**: Native **`3dfx Glide HD`** (Voodoo2 64-entry LUT fog with 4 modes, 22-bit warm gamma curve, optional branchless 4×4 Bayer dither) and **`Modern 3D`** (ACES Filmic tone mapping), plus 55°–90° FOV slider and compact FPS badge.
    - **Visual Enhancements**: Hardware 16× Anisotropic Filtering, slope-adaptive soft under-car shadows, per-pixel spherical env-map + Schlick Fresnel clear-coat car paint, dynamic wet-road puddles & halogen headlight reflections, starburst headlights, 1999 holographic twin-ring 3D showroom turntable (UB-free GLSL), real-time alternating red/blue police siren dynamic point lights on road/cars, and 8-bit sky anti-banding dithering.
    - **60 FPS Performance Tuning**: Eliminated all 70+ per-frame `glGet*` pipeline stalls, tightened static track frustum culling & per-viewport light budgets, replaced fragment `pow()` with fast multiplications, filtered high-frequency SD debug logging, and compiled Switch Release with `-O3 -fomit-frame-pointer`.
@@ -93,7 +98,7 @@
   - *(Note: If your ISO uses legacy RAR4 SFX and Windows built-in `tar.exe` fails to extract it, install free [7-Zip](https://www.7-zip.org/) and re-run.)*
 
 ### Step 3: Install & Play
-- Output file: **`output/OpenNFS-HighStakes-Switch-v1.1.0-AllInOne.nsp`** (Title ID: `01004E4653340000`).
+- Output file: **`output/OpenNFS-HighStakes-Switch-v1.2.0-AllInOne.nsp`** (Title ID: `01004E4653340000`).
 - **Real Switch (Atmosphere CFW)**: Install directly via **DBI**, **Tinfoil**, or **Awoo Installer** (with matching Sigpatches / Sys-Patch). Launch straight from the Home Screen with Full RAM—no loose SD files required. Saves and caches live in `sdmc:/switch/OpenNFS/`.
 - **Ryujinx / Ryubing Emulator**: Installing Switch Firmware (`Tools → Install Firmware`) is required before booting any `.nsp` (or use `--also-nro` / `-AlsoNro` to run the loose `.nro` without firmware).
 
@@ -142,7 +147,7 @@ Released under the **MIT License** (see [LICENSE](LICENSE) and [THIRD_PARTY_NOTI
 
 本项目（`OpenNFS-HighStakes-Switch`）以 [OpenNFS](https://github.com/OpenNFS/OpenNFS) **`v0.4`（Commit `7b4bc80`，MIT 协议）** 为上游基线，保留并复用了其核心底层资产解析与基础引擎骨架，同时针对 **Nintendo Switch 平台特性** 与 **1999 PC 原版《极品飞车 4》玩法/视听/UI/画质缺口** 进行了大规模补全（共修改既有文件 **124 个、`+7,163 / -3,181` 行**，全新自研 **27 个核心 C++20 文件共 `5,744` 行**，以及全套跨平台 Win/macOS 一键构包工具链）。
 
-> 逐模块的详细源码对照清单请参阅：[docs/ARCHITECTURE_AND_UPSTREAM.md](docs/ARCHITECTURE_AND_UPSTREAM.md)；`v1.1.0` 真机满帧优化、60Hz 后视镜、真 3D 钉刺带、1:1 原版 HUD、系统语言自动分配与零重叠菜单详见：[docs/RELEASE_NOTES_v1.1.0.md](docs/RELEASE_NOTES_v1.1.0.md)。
+> 逐模块的详细源码对照清单请参阅：[docs/ARCHITECTURE_AND_UPSTREAM.md](docs/ARCHITECTURE_AND_UPSTREAM.md)；**`v1.2.0`** 三档 3D 专属实时抗锯齿（`关闭 / FXAA / SSAA 超采样`，HUD 零模糊）详见：[docs/RELEASE_NOTES_v1.2.0.md](docs/RELEASE_NOTES_v1.2.0.md)；`v1.1.0` 真机满帧优化、60Hz 后视镜、真 3D 钉刺带、1:1 原版 HUD、系统语言自动分配与零重叠菜单详见：[docs/RELEASE_NOTES_v1.1.0.md](docs/RELEASE_NOTES_v1.1.0.md)。
 
 ### 1. 继承并复用的 OpenNFS v0.4 核心部分
 - **`LibOpenNFS` 资产解析库**：复用原版 EA 档案格式（`.viv`、`car.fce`、`tr.frd`、`tr.col`、`carp.txt`、`fedata.*`、`.qfs/.fsh`、`.bnk`、`.asf`、`.ffn` 点阵字体、`hrz.fsh` 天空与 `hud0.pos` 布局）的核心读取能力。
@@ -165,7 +170,8 @@ Released under the **MIT License** (see [LICENSE](LICENSE) and [THIRD_PARTY_NOTI
    - **全游戏简中 / 英文实时一键热切换（`src/Util/Localization.*` + `zh_cn.ttf`）**：出厂默认 `English + 3dfx Glide HD`，`Options` 与赛中暂停随时热切；英文 100% 沿用原版 `.ffn` 点阵字库，中文无缝路由至 2× 超采样黑体字库；
    - **原版风 16:9 宽屏零拉伸零裁切（`mode: "expand"` + `RenderResourceSlicedH`）**：像素级三段无损水平切片延展底图 `mmbg/gnbg`、展厅相框 `PanT/PanB` 与金属滑槽 `BkNo/BkHi`，全 9 个菜单页、4:3 赛道大图与 1:1 MAD 视频墙严格保持原始比例；
    - **1:1 对齐原版 `hud0.pos` 赛内 UI**：原版 `hud98.qfs` 五联顶栏仪表、夜间荧光绿夜光指针表盘、4 部位实时着色车损图标、银星警徽罚单/钉刺带/喇叭红灯雷达条、`mpfs` 青边小地图，以及 100% 原版金属蓝皮肤暂停与回放菜单。
-5. **画质全面增强与双模式 60 FPS 底层性能优化**：
+5. **画质全面增强、三档实时抗锯齿与双模式 60 FPS 底层性能优化**：
+   - **三档 3D 专属实时抗锯齿（`src/Renderer/SceneAntiAliasTarget.h`）**：可在主菜单「系统选项」或赛中暂停「画面设置」中随时切换 **关闭**（零离屏开销）、**`FXAA`**（默认，1.0× FXAA 3.11 边缘抗锯齿）与 **`SSAA 超采样`**（掌机 `1706×960` 1.33× / 底座 `2304×1296` 1.20× 真超采样 + 4-tap RGSS 下采样微锐化）；仅作用于 3D 世界，确保 HUD、小地图与文字 100% 原生像素锐利零模糊；
    - **双渲染管线**：原生 `3dfx Glide HD`（Voodoo2 64 项硬件查表雾 4 档可调 + 22-bit 暖通透 Gamma + 可选无分支 4×4 Bayer 复古抖动）与 `Modern 3D`（ACES Filmic 色调映射），配 55°~90° FOV 滑块与紧凑 FPS 徽章；
    - **画质增强**：AF 16×、坡道自适应贴地车底柔和投影、逐像素球面反射 + Schlick Fresnel 双层清漆车漆、动态湿滑水洼与暖白卤素大灯水渍倒影、星芒车灯、1999 科技蓝双环全息旋转展台（已修复负底数 GLSL UB）、警车实时红蓝动态警灯照路、天空抗色带抖动；
    - **性能优化**：清零全部每帧 70+ 次 `glGet*` 管线同步停顿、收紧静态赛道与车辆视锥剔除与光源预算、零 `pow()` 快速高光近似、禁用高频 SD 卡 `DEBUG` 日志落盘、`AArch64 -O3 -fomit-frame-pointer` 发布编译。
@@ -200,7 +206,7 @@ Released under the **MIT License** (see [LICENSE](LICENSE) and [THIRD_PARTY_NOTI
   - *（注：若解压 RAR4 完整镜像时系统自带 `tar.exe` 报错，安装免费开源的 [7-Zip](https://www.7-zip.org/) 后重试即可自动接管。）*
 
 ### 第 3 步：安装与畅玩
-- **输出路径**：`output/OpenNFS-HighStakes-Switch-v1.1.0-AllInOne.nsp`（Title ID：`01004E4653340000`）。
+- **输出路径**：`output/OpenNFS-HighStakes-Switch-v1.2.0-AllInOne.nsp`（Title ID：`01004E4653340000`）。
 - **Switch 大气层（Atmosphere）实机**：配备对应签名补丁后，用 **DBI / Tinfoil / Awoo** 直接安装即可从主界面图标满内存运行，无需拷贝任何散装文件；设置、生涯存档与缓存自动保存至 `sdmc:/switch/OpenNFS/`。
 - **Ryujinx / Ryubing 模拟器**：启动 `.nsp` 前需先在模拟器中通过 `Tools → Install Firmware` 安装 Switch 固件与 `prod.keys`（或用 `--also-nro` / `-AlsoNro` 导出散装 `.nro` 免固件体验）。
 - **语言与渲染切换**：首次启动默认 `English + 3dfx Glide HD`，在 `Options` 或赛中按 `+` 暂停菜单可随时一键热切 **简体中文 / English** 与 **`3dfx Glide HD` / `Modern 3D`**。

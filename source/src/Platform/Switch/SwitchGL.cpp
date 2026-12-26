@@ -86,6 +86,9 @@ PFNGLPOLYGONOFFSETPROC onfs_glPolygonOffset = nullptr;
 PFNGLREADBUFFERPROC onfs_glReadBuffer = nullptr;
 PFNGLREADPIXELSPROC onfs_glReadPixels = nullptr;
 PFNGLRENDERBUFFERSTORAGEPROC onfs_glRenderbufferStorage = nullptr;
+PFNGLRENDERBUFFERSTORAGEMULTISAMPLEPROC onfs_glRenderbufferStorageMultisample = nullptr;
+PFNGLTEXIMAGE2DMULTISAMPLEPROC onfs_glTexImage2DMultisample = nullptr;
+PFNGLBLITFRAMEBUFFERPROC onfs_glBlitFramebuffer = nullptr;
 PFNGLSAMPLERPARAMETERIPROC onfs_glSamplerParameteri = nullptr;
 PFNGLSCISSORPROC onfs_glScissor = nullptr;
 PFNGLSHADERSOURCEPROC onfs_glShaderSource = nullptr;
@@ -278,6 +281,12 @@ GLenum glewInit(void) {
     if (!onfs_glReadPixels) { std::fprintf(stderr, "[SwitchGL] Missing GL proc: glReadPixels\n"); ++missing; }
     onfs_glRenderbufferStorage = reinterpret_cast<PFNGLRENDERBUFFERSTORAGEPROC>(eglGetProcAddress("glRenderbufferStorage"));
     if (!onfs_glRenderbufferStorage) { std::fprintf(stderr, "[SwitchGL] Missing GL proc: glRenderbufferStorage\n"); ++missing; }
+    onfs_glRenderbufferStorageMultisample = reinterpret_cast<PFNGLRENDERBUFFERSTORAGEMULTISAMPLEPROC>(eglGetProcAddress("glRenderbufferStorageMultisample"));
+    if (!onfs_glRenderbufferStorageMultisample) { std::fprintf(stderr, "[SwitchGL] Missing GL proc: glRenderbufferStorageMultisample\n"); ++missing; }
+    onfs_glTexImage2DMultisample = reinterpret_cast<PFNGLTEXIMAGE2DMULTISAMPLEPROC>(eglGetProcAddress("glTexImage2DMultisample"));
+    if (!onfs_glTexImage2DMultisample) { std::fprintf(stderr, "[SwitchGL] Missing GL proc: glTexImage2DMultisample\n"); ++missing; }
+    onfs_glBlitFramebuffer = reinterpret_cast<PFNGLBLITFRAMEBUFFERPROC>(eglGetProcAddress("glBlitFramebuffer"));
+    if (!onfs_glBlitFramebuffer) { std::fprintf(stderr, "[SwitchGL] Missing GL proc: glBlitFramebuffer\n"); ++missing; }
     onfs_glSamplerParameteri = reinterpret_cast<PFNGLSAMPLERPARAMETERIPROC>(eglGetProcAddress("glSamplerParameteri"));
     if (!onfs_glSamplerParameteri) { std::fprintf(stderr, "[SwitchGL] Missing GL proc: glSamplerParameteri\n"); ++missing; }
     onfs_glScissor = reinterpret_cast<PFNGLSCISSORPROC>(eglGetProcAddress("glScissor"));
@@ -333,7 +342,7 @@ GLenum glewInit(void) {
     onfs_glViewport = reinterpret_cast<PFNGLVIEWPORTPROC>(eglGetProcAddress("glViewport"));
     if (!onfs_glViewport) { std::fprintf(stderr, "[SwitchGL] Missing GL proc: glViewport\n"); ++missing; }
     char msg[512];
-    int n = std::snprintf(msg, sizeof(msg), "[SwitchGL] Loaded %d GL procs (missing=%d)\n", 106, missing);
+    int n = std::snprintf(msg, sizeof(msg), "[SwitchGL] Loaded %d GL procs (missing=%d)\n", 109, missing);
     if (n > 0) svcOutputDebugString(msg, static_cast<size_t>(n));
     if (onfs_glGetString) {
         const char *ver = reinterpret_cast<const char *>(onfs_glGetString(GL_VERSION));

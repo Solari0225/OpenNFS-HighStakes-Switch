@@ -19,6 +19,7 @@
 #include "PursuitHazardRenderer.h"
 #include "RaceHudRenderer.h"
 #include "RearViewTarget.h"
+#include "SceneAntiAliasTarget.h"
 #include "GfxTextRenderer.h"
 #include "VehicleParticleRenderer.h"
 #include "../Race/NFS3/RaceStartSequence.h"
@@ -120,6 +121,7 @@ namespace OpenNFS {
         MiniMapRenderer m_miniMapRenderer;
         RaceHudRenderer m_raceHudRenderer;
         RearViewTarget m_rearView;
+        SceneAntiAliasTarget m_aaTarget;
         GfxTextRenderer m_gfxTextRenderer;
         VehicleParticleRenderer m_particleRenderer;
         SkidMarkRenderer m_skidMarkRenderer;

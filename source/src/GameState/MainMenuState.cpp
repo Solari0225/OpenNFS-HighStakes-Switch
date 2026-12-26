@@ -420,6 +420,10 @@ namespace OpenNFS {
                 Config::get().display.glide3dfxMode = (m_uiManager->GetSelection("renderMode") == 0);
                 Config::get().SavePreferences();
             }},
+            {"onAntiAliasing", [this] {
+                Config::get().display.antiAliasing = std::clamp(m_uiManager->GetSelection("antiAliasing"), 0, 2);
+                Config::get().SavePreferences();
+            }},
             {"onGlideFog", [this] {
                 Config::get().display.glideFogStyle = std::clamp(m_uiManager->GetSelection("glideFog"), 0, 3);
                 Config::get().SavePreferences();
@@ -922,6 +926,8 @@ namespace OpenNFS {
             m_uiManager->SetOptions("language", {"Language: English", "Language: 中文"}, d.chineseLanguage ? 1 : 0);
             m_uiManager->SetText("mainLangToggle", "简体中文/English");
             m_uiManager->SetOptions("renderMode", {"Render: 3dfx Glide HD", "Render: Modern 3D"}, d.glide3dfxMode ? 0 : 1);
+            m_uiManager->SetOptions("antiAliasing", {"AA: Off", "AA: FXAA", "AA: SSAA"},
+                                    std::clamp(d.antiAliasing, 0, 2));
             m_uiManager->SetOptions("glideFog", {"Fog: Off", "Fog: 3dfx Classic", "Fog: HD Widescreen", "Fog: No Clouds"},
                                     std::clamp(d.glideFogStyle, 0, 3));
             m_uiManager->SetOptions("glideDither", {"3dfx Dither: Off", "3dfx Dither: On"}, d.glideDither ? 1 : 0);

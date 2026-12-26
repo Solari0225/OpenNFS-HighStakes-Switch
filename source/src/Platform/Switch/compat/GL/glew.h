@@ -106,6 +106,9 @@ extern PFNGLPOLYGONOFFSETPROC onfs_glPolygonOffset;
 extern PFNGLREADBUFFERPROC onfs_glReadBuffer;
 extern PFNGLREADPIXELSPROC onfs_glReadPixels;
 extern PFNGLRENDERBUFFERSTORAGEPROC onfs_glRenderbufferStorage;
+extern PFNGLRENDERBUFFERSTORAGEMULTISAMPLEPROC onfs_glRenderbufferStorageMultisample;
+extern PFNGLTEXIMAGE2DMULTISAMPLEPROC onfs_glTexImage2DMultisample;
+extern PFNGLBLITFRAMEBUFFERPROC onfs_glBlitFramebuffer;
 extern PFNGLSAMPLERPARAMETERIPROC onfs_glSamplerParameteri;
 extern PFNGLSCISSORPROC onfs_glScissor;
 extern PFNGLSHADERSOURCEPROC onfs_glShaderSource;
@@ -213,6 +216,9 @@ extern PFNGLVIEWPORTPROC onfs_glViewport;
 #define glReadBuffer onfs_glReadBuffer
 #define glReadPixels onfs_glReadPixels
 #define glRenderbufferStorage onfs_glRenderbufferStorage
+#define glRenderbufferStorageMultisample onfs_glRenderbufferStorageMultisample
+#define glTexImage2DMultisample onfs_glTexImage2DMultisample
+#define glBlitFramebuffer onfs_glBlitFramebuffer
 #define glSamplerParameteri onfs_glSamplerParameteri
 #define glScissor onfs_glScissor
 #define glShaderSource onfs_glShaderSource

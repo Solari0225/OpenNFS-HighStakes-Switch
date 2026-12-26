@@ -257,10 +257,24 @@ namespace OpenNFS {
                     if (nfsOptionRow("##g3d", Loc::Tr("Render Mode", "渲染引擎"),
                                      config.display.glide3dfxMode ? Loc::Tr("3dfx Glide HD", "3dfx Glide 高清")
                                                                   : Loc::Tr("Modern 3D", "现代 3D 光照"),
-                                     112, config.display.glide3dfxMode) != 0) {
+                                     104, config.display.glide3dfxMode) != 0) {
                         config.display.glide3dfxMode = !config.display.glide3dfxMode;
                         parameters.useClassicGraphics = config.display.glide3dfxMode;
                         config.SavePreferences();
+                    }
+                    {
+                        char const *aaLabels[3] = {
+                            Loc::Tr("Off", "关闭"),
+                            "FXAA",
+                            Loc::Tr("SSAA Super", "SSAA 超采样")
+                        };
+                        int const aaCur = std::clamp(config.display.antiAliasing, 0, 2);
+                        int const d = nfsOptionRow("##gaa", Loc::Tr("Anti-Aliasing", "抗锯齿"),
+                                                   aaLabels[aaCur], 133, aaCur != 0);
+                        if (d != 0) {
+                            config.display.antiAliasing = (aaCur + d + 3) % 3;
+                            config.SavePreferences();
+                        }
                     }
                     {
                         char const *fogLabels[4] = {
@@ -271,7 +285,7 @@ namespace OpenNFS {
                         };
                         int d = nfsOptionRow("##gfog", Loc::Tr("Glide Fog", "3dfx 雾效"),
                                              fogLabels[std::clamp(config.display.glideFogStyle, 0, 3)],
-                                             142, config.display.glideFogStyle != 0);
+                                             162, config.display.glideFogStyle != 0);
                         if (d != 0) {
                             config.display.glideFogStyle = (config.display.glideFogStyle + d + 4) % 4;
                             config.SavePreferences();
@@ -279,14 +293,14 @@ namespace OpenNFS {
                     }
                     if (nfsOptionRow("##gdith", Loc::Tr("3dfx 16-bit Dither", "3dfx 复古色阶抖动"),
                                      config.display.glideDither ? Loc::Tr("On", "开") : Loc::Tr("Off", "关"),
-                                     172, config.display.glideDither) != 0) {
+                                     191, config.display.glideDither) != 0) {
                         config.display.glideDither = !config.display.glideDither;
                         config.SavePreferences();
                     }
                     {
                         float norm = std::clamp((config.display.cameraFov - 55.f) / 35.f, 0.f, 1.f);
                         std::string const fovStr = std::format("{}°", static_cast<int>(std::lround(config.display.cameraFov)));
-                        if (nfsSliderRow("##gfov", Loc::Tr("FOV", "视野"), fovStr, norm, 1.f / 35.f * 3.f, 202)) {
+                        if (nfsSliderRow("##gfov", Loc::Tr("FOV", "视野"), fovStr, norm, 1.f / 35.f * 3.f, 220)) {
                             config.display.cameraFov = std::clamp(55.f + norm * 35.f, 55.f, 90.f);
                             config.fov = config.display.cameraFov;
                             config.SavePreferences();
@@ -294,29 +308,29 @@ namespace OpenNFS {
                     }
                     if (nfsOptionRow("##gdmg", Loc::Tr("Car Damage", "车辆损伤"),
                                      config.race.damageEnabled ? Loc::Tr("On", "开启") : Loc::Tr("Off", "关闭"),
-                                     234, config.race.damageEnabled) != 0) {
+                                     251, config.race.damageEnabled) != 0) {
                         config.race.damageEnabled = !config.race.damageEnabled;
                         config.SavePreferences();
                     }
                     if (nfsOptionRow("##gfps", Loc::Tr("Show FPS", "显示帧率 FPS"),
                                      config.display.showFps ? Loc::Tr("On", "开") : Loc::Tr("Off", "关"),
-                                     264, config.display.showFps) != 0) {
+                                     280, config.display.showFps) != 0) {
                         config.display.showFps = !config.display.showFps;
                         config.SavePreferences();
                     }
                     if (nfsOptionRow("##gsky", Loc::Tr("Sky Dome", "动态天空"),
                                      parameters.drawSkydome ? Loc::Tr("On", "开") : Loc::Tr("Off", "关"),
-                                     294, parameters.drawSkydome) != 0) {
+                                     309, parameters.drawSkydome) != 0) {
                         parameters.drawSkydome = !parameters.drawSkydome;
                     }
                     if (nfsOptionRow("##gskid", Loc::Tr("Skid Marks", "轮胎胎印"),
                                      parameters.drawSkidMarks ? Loc::Tr("On", "开") : Loc::Tr("Off", "关"),
-                                     324, parameters.drawSkidMarks) != 0) {
+                                     338, parameters.drawSkidMarks) != 0) {
                         parameters.drawSkidMarks = !parameters.drawSkidMarks;
                     }
                     if (nfsOptionRow("##glang", Loc::Tr("Language", "界面语言"),
                                      config.display.chineseLanguage ? "简体中文" : "English",
-                                     354, config.display.chineseLanguage) != 0) {
+                                     367, config.display.chineseLanguage) != 0) {
                         config.SetChineseLanguage(!config.display.chineseLanguage);
                     }
                     break;

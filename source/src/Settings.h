@@ -23,6 +23,7 @@ namespace OpenNFS {
         bool chineseLanguage{false};        // false=English, true=简体中文（Switch 端默认按系统语言自动分配）
         bool languageManualOverride{false}; // true=用户在游戏内手动指定了与系统不同的语言
         bool glide3dfxMode{true};    // true=3dfx Glide HD (默认), false=Modern 3D
+        int antiAliasing{1};         // 0=Off, 1=FXAA (默认), 2=SSAA
         int glideFogStyle{1};        // 0=Off, 1=3dfx Classic(1.0x), 2=HD Widescreen(2.2x), 3=Exclude Clouds
         bool glideDither{false};     // 3dfx Voodoo 4x4 16-bit 复古色阶抖动
         float cameraFov{62.f};       // 55~90 度宽屏视野

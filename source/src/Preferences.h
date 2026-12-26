@@ -93,6 +93,7 @@ namespace OpenNFS::Preferences {
             {"chineseLanguage", display.chineseLanguage},
             {"languageManualOverride", display.languageManualOverride},
             {"glide3dfxMode", display.glide3dfxMode},
+            {"antiAliasing", display.antiAliasing},
             {"glideFogStyle", display.glideFogStyle}, {"glideDither", display.glideDither},
             {"cameraFov", display.cameraFov}, {"showFps", display.showFps},
             {"raceWeather", race.raceWeather}, {"raceNight", race.raceNight},
@@ -154,6 +155,7 @@ namespace OpenNFS::Preferences {
             boolean("chineseLanguage", display.chineseLanguage);
         }
         boolean("glide3dfxMode", display.glide3dfxMode);
+        integer("antiAliasing", display.antiAliasing, 0, 2);
         integer("glideFogStyle", display.glideFogStyle, 0, 3);
         boolean("glideDither", display.glideDither);
         number("cameraFov", display.cameraFov, 45, 100);

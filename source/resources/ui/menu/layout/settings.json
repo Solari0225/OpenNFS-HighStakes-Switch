@@ -35,7 +35,7 @@
       "onClick": "onLanguage",
       "position": {
         "x": 16,
-        "y": 384
+        "y": 392
       },
       "width": 194,
       "tabOrder": 0
@@ -48,10 +48,23 @@
       "onClick": "onRenderMode",
       "position": {
         "x": 10,
-        "y": 357
+        "y": 366
       },
       "width": 194,
       "tabOrder": 1
+    },
+    {
+      "type": "dropdown",
+      "id": "antiAliasing",
+      "style": "dropdown",
+      "text": "AA: FXAA",
+      "onClick": "onAntiAliasing",
+      "position": {
+        "x": 6,
+        "y": 340
+      },
+      "width": 194,
+      "tabOrder": 2
     },
     {
       "type": "dropdown",
@@ -60,11 +73,11 @@
       "text": "Fog: 3dfx Classic",
       "onClick": "onGlideFog",
       "position": {
-        "x": 5,
-        "y": 330
+        "x": 3,
+        "y": 314
       },
       "width": 194,
-      "tabOrder": 2
+      "tabOrder": 3
     },
     {
       "type": "dropdown",
@@ -73,11 +86,11 @@
       "text": "3dfx Dither: Off",
       "onClick": "onGlideDither",
       "position": {
-        "x": 2,
-        "y": 303
+        "x": 1,
+        "y": 288
       },
       "width": 194,
-      "tabOrder": 3
+      "tabOrder": 4
     },
     {
       "type": "dropdown",
@@ -87,10 +100,10 @@
       "onClick": "onDamage",
       "position": {
         "x": 1,
-        "y": 276
+        "y": 262
       },
       "width": 194,
-      "tabOrder": 4
+      "tabOrder": 5
     },
     {
       "type": "dropdown",
@@ -100,10 +113,10 @@
       "onClick": "onShowFps",
       "position": {
         "x": 1,
-        "y": 249
+        "y": 236
       },
       "width": 194,
-      "tabOrder": 5
+      "tabOrder": 6
     },
     {
       "type": "dropdown",
@@ -112,11 +125,11 @@
       "text": "HUD: Original Big",
       "onClick": "onRaceHud",
       "position": {
-        "x": 2,
-        "y": 222
+        "x": 3,
+        "y": 210
       },
       "width": 194,
-      "tabOrder": 6
+      "tabOrder": 7
     },
     {
       "type": "dropdown",
@@ -125,11 +138,11 @@
       "text": "Dmg Bar: Original",
       "onClick": "onDamageStyle",
       "position": {
-        "x": 5,
-        "y": 195
+        "x": 6,
+        "y": 184
       },
       "width": 194,
-      "tabOrder": 7
+      "tabOrder": 8
     },
     {
       "type": "dropdown",
@@ -138,11 +151,11 @@
       "text": "Gauges: Analog",
       "onClick": "onHudInstruments",
       "position": {
-        "x": 9,
-        "y": 168
+        "x": 10,
+        "y": 158
       },
       "width": 194,
-      "tabOrder": 8
+      "tabOrder": 9
     },
     {
       "type": "dropdown",
@@ -151,11 +164,11 @@
       "text": "Mirror: On",
       "onClick": "onRearView",
       "position": {
-        "x": 14,
-        "y": 141
+        "x": 15,
+        "y": 132
       },
       "width": 194,
-      "tabOrder": 9
+      "tabOrder": 10
     },
     {
       "type": "dropdown",
@@ -164,11 +177,11 @@
       "text": "Speed: km/h",
       "onClick": "onHudUnits",
       "position": {
-        "x": 20,
-        "y": 114
+        "x": 21,
+        "y": 106
       },
       "width": 194,
-      "tabOrder": 10
+      "tabOrder": 11
     },
     {
       "type": "dropdown",
@@ -178,11 +191,11 @@
       "onClick": "onMusicSong",
       "position": {
         "x": 27,
-        "y": 87
+        "y": 80
       },
       "width": 194,
       "entryWidth": 212,
-      "tabOrder": 11
+      "tabOrder": 12
     },
     {
       "type": "dropdown",
@@ -192,10 +205,10 @@
       "onClick": "onDebugTools",
       "position": {
         "x": 34,
-        "y": 60
+        "y": 54
       },
       "width": 194,
-      "tabOrder": 12
+      "tabOrder": 13
     },
     {
       "type": "textfield",
@@ -213,7 +226,7 @@
       "text": "Brake Bias",
       "value": 0.5,
       "onClick": "onTuneBrake",
-      "tabOrder": 12,
+      "tabOrder": 14,
       "layer": 14,
       "right": 26,
       "height": 22,
@@ -233,7 +246,7 @@
       "text": "Gear Ratio",
       "value": 0.5,
       "onClick": "onTuneGear",
-      "tabOrder": 13,
+      "tabOrder": 15,
       "layer": 14,
       "right": 26,
       "height": 22,
@@ -253,7 +266,7 @@
       "text": "Downforce",
       "value": 0.5,
       "onClick": "onTuneDownforce",
-      "tabOrder": 14,
+      "tabOrder": 16,
       "layer": 14,
       "right": 26,
       "height": 22,
@@ -273,7 +286,7 @@
       "text": "Suspension",
       "value": 0.5,
       "onClick": "onTuneSuspension",
-      "tabOrder": 15,
+      "tabOrder": 17,
       "layer": 14,
       "right": 26,
       "height": 22,
@@ -293,7 +306,7 @@
       "text": "Camera FOV",
       "value": 0.2,
       "onClick": "onCameraFov",
-      "tabOrder": 16,
+      "tabOrder": 18,
       "layer": 14,
       "right": 26,
       "height": 22,
@@ -348,7 +361,7 @@
       "text": "Music Vol",
       "value": 0.35,
       "onClick": "onMusicVolume",
-      "tabOrder": 17,
+      "tabOrder": 19,
       "layer": 14,
       "right": 26,
       "height": 22,
@@ -368,7 +381,7 @@
       "text": "SFX/Speech",
       "value": 1.0,
       "onClick": "onEffectsVolume",
-      "tabOrder": 18,
+      "tabOrder": 20,
       "layer": 14,
       "right": 26,
       "height": 22,
@@ -460,7 +473,7 @@
         "x": 16,
         "y": 9
       },
-      "tabOrder": 19
+      "tabOrder": 21
     },
     {
       "type": "button",
@@ -476,7 +489,7 @@
         "x": -444,
         "y": 5
       },
-      "tabOrder": 20
+      "tabOrder": 22
     },
     {
       "type": "button",
@@ -492,7 +505,7 @@
         "x": -280,
         "y": 9
       },
-      "tabOrder": 21
+      "tabOrder": 23
     },
     {
       "type": "button",
@@ -508,7 +521,7 @@
         "x": -140,
         "y": 9
       },
-      "tabOrder": 22
+      "tabOrder": 24
     }
   ]
 }

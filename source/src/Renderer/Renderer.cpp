@@ -399,6 +399,11 @@ namespace OpenNFS {
         }
         double const perfTTrackStart = glfwGetTime();
 
+        // 三档实时抗锯齿（0=Off / 1=FXAA / 2=SSAA）：仅包裹主 3D 世界，确保后续 HUD 与文字 100% 锐利零糊
+        int const mainW = static_cast<int>(Config::get().resX > 0 ? Config::get().resX : Config::get().windowSizeX);
+        int const mainH = static_cast<int>(Config::get().resY > 0 ? Config::get().resY : Config::get().windowSizeY);
+        m_aaTarget.BeginScene(Config::get().display.antiAliasing, mainW, mainH);
+
         // 镜像赛道模式（Mirrored）：水平翻转 3D 主投影矩阵并切换背面剔除绕序，HUD 保持完全正向可读
         bool const mirrored = Config::get().race.mirroredTrack;
         BaseCamera renderCam = activeCamera;
@@ -452,6 +457,8 @@ namespace OpenNFS {
         if (mirrored) {
             glFrontFace(GL_CCW);
         }
+        _RenderWeather(activeCamera, totalTime);
+        m_aaTarget.EndSceneAndResolve(mainW, mainH);
         double const perfT4 = glfwGetTime();
         if (!hideHud && userParams.drawMinimap && Config::get().display.legacyMinimap) {
             m_miniMapRenderer.Render(m_track, racers, Config::get().windowSizeX, Config::get().windowSizeY);
@@ -466,7 +473,6 @@ namespace OpenNFS {
             }
         }
 
-        _RenderWeather(activeCamera,totalTime);
         if (!hideHud && startFrame) {
             if (m_track->Assets().nfsVersion == NFSVersion::NFS_4)
                 m_gfxTextRenderer.DrawStartLights(startFrame->tick, startFrame->signal);
@@ -543,11 +549,13 @@ namespace OpenNFS {
                 double const inv = 1.0 / static_cast<double>(m_perfFrames);
                 double const avgFrameMs = m_perfFrameDtMs * inv;
                 double const fps = avgFrameMs > 0.01 ? (1000.0 / avgFrameMs) : 0.0;
+                char const *aaTag = Config::get().display.antiAliasing == 2 ? "SSAA"
+                                  : (Config::get().display.antiAliasing == 1 ? "FXAA" : "Off");
                 LOG(INFO) << std::format(
-                    "[Perf] FPS={:.1f} frame={:.2f}ms (max={:.1f}ms) | RenderCPU={:.2f}ms (Cull={:.2f} Track={:.2f} Sky={:.2f} Cars={:.2f} Mirror={:.2f} HUD={:.2f}) | mode={} res={}x{}",
+                    "[Perf] FPS={:.1f} frame={:.2f}ms (max={:.1f}ms) | RenderCPU={:.2f}ms (Cull={:.2f} Track={:.2f} Sky={:.2f} Cars={:.2f} Mirror={:.2f} HUD={:.2f}) | mode={} aa={} res={}x{}",
                     fps, avgFrameMs, m_perfMaxFrameMs, m_perfTotalMs * inv, m_perfCullMs * inv, m_perfTrackMs * inv,
                     m_perfSkyMs * inv, m_perfCarsMs * inv, m_perfMirrorMs * inv, m_perfHudMs * inv,
-                    Config::get().display.glide3dfxMode ? "3dfx" : "Modern3D",
+                    Config::get().display.glide3dfxMode ? "3dfx" : "Modern3D", aaTag,
                     Config::get().windowSizeX, Config::get().windowSizeY);
 #ifdef __SWITCH__
                 {
